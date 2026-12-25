@@ -1,0 +1,968 @@
+<!doctype html>
+<html lang="ur">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Simple Video Editor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eef6f3; --panel:#ffffff; --panel2:#e3f0ea; --ink:#17352c; --muted:#5c776d;
+    --line:#cfe2d9; --brand:#0e7a5f; --brand-ink:#ffffff; --accent:#f5a623; --accent-ink:#3a2703;
+    --danger:#d64545; --frame:#10201b; --chip:#eef6f3; --shadow:0 10px 30px rgba(14,60,45,.12);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d1714; --panel:#16241f; --panel2:#1c2f28; --ink:#e8f4ee; --muted:#9db8ac;
+      --line:#2a4238; --brand:#17a37c; --brand-ink:#ffffff; --accent:#f5a623; --accent-ink:#3a2703;
+      --danger:#ff7a7a; --frame:#050b09; --chip:#1c2f28; --shadow:0 10px 30px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Nunito",system-ui,sans-serif; font-size:16px; line-height:1.45;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input,select{font:inherit}
+  button{cursor:pointer}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+  .wrap{max-width:1180px; margin:0 auto; padding:18px 16px 48px}
+  h1{font-family:"Baloo 2",system-ui,sans-serif; font-size:clamp(26px,4.5vw,38px); line-height:1.15; margin:4px 0 6px}
+  .sub{color:var(--muted); margin:0 0 16px; max-width:640px}
+  .steps{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 20px; padding:0; list-style:none}
+  .steps li{
+    display:flex; align-items:center; gap:8px; background:var(--panel); border:1.5px solid var(--line);
+    border-radius:999px; padding:7px 14px 7px 8px; font-weight:800; font-size:14.5px;
+  }
+  .steps .n{
+    width:26px; height:26px; border-radius:50%; background:var(--brand); color:var(--brand-ink);
+    display:grid; place-items:center; font-family:"Baloo 2",sans-serif; font-size:15px; flex:none;
+  }
+  .layout{display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:22px; align-items:start}
+  @media (max-width:860px){ .layout{grid-template-columns:minmax(0,1fr)} }
+  .preview-col{position:sticky; top:14px}
+  @media (max-width:860px){ .preview-col{position:static} }
+  .stage{
+    background:var(--frame); border-radius:22px; padding:14px; box-shadow:var(--shadow);
+    display:flex; flex-direction:column; align-items:center; gap:12px;
+  }
+  canvas#screen{
+    display:block; max-width:100%; height:min(58vh,640px); width:auto; border-radius:12px; background:#000;
+  }
+  @media (max-width:860px){ canvas#screen{height:min(52vh,560px)} }
+  .transport{display:flex; align-items:center; gap:12px; width:100%; max-width:520px}
+  .play-btn{
+    width:56px; height:56px; flex:none; border:none; border-radius:50%;
+    background:var(--accent); color:var(--accent-ink); font-size:22px; display:grid; place-items:center;
+  }
+  .play-btn:disabled{opacity:.45; cursor:not-allowed}
+  .transport input[type=range]{flex:1; min-width:0; accent-color:var(--accent); height:36px}
+  .time{color:#cfe6da; font-weight:800; font-size:14px; white-space:nowrap; font-variant-numeric:tabular-nums}
+  .format-row{display:flex; flex-wrap:wrap; gap:8px; justify-content:center}
+  .format-row .lbl{color:#9db8ac; font-weight:800; font-size:14px; align-self:center}
+  .seg{display:flex; flex-wrap:wrap; gap:6px}
+  .seg button,.chip{
+    border:1.5px solid var(--line); background:var(--chip); color:var(--ink);
+    border-radius:999px; padding:9px 15px; min-height:42px; font-weight:800; font-size:14.5px;
+  }
+  .seg button[aria-pressed="true"],.chip[aria-pressed="true"]{
+    background:var(--brand); border-color:var(--brand); color:var(--brand-ink);
+  }
+  .stage .seg button{background:#1c2f28; border-color:#2a4238; color:#e8f4ee}
+  .stage .seg button[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+  .card{
+    background:var(--panel); border:1.5px solid var(--line); border-radius:20px;
+    padding:18px; margin-bottom:18px; box-shadow:var(--shadow);
+  }
+  .card h2{
+    font-family:"Baloo 2",sans-serif; font-size:21px; margin:0 0 4px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .card h2 .n{
+    width:30px; height:30px; border-radius:50%; background:var(--brand); color:var(--brand-ink);
+    display:grid; place-items:center; font-size:16px; flex:none;
+  }
+  .card .hint{color:var(--muted); margin:0 0 14px; font-size:14.5px}
+  .big-btn{
+    display:flex; align-items:center; justify-content:center; gap:10px; width:100%;
+    min-height:58px; border:none; border-radius:16px; padding:14px 18px;
+    background:var(--brand); color:var(--brand-ink); font-weight:800; font-size:17px;
+    font-family:"Baloo 2",sans-serif; letter-spacing:.2px;
+  }
+  .big-btn.accent{background:var(--accent); color:var(--accent-ink)}
+  .big-btn:disabled{opacity:.5; cursor:not-allowed}
+  .ghost-btn{
+    display:flex; align-items:center; justify-content:center; gap:8px; width:100%;
+    min-height:50px; border-radius:16px; padding:11px 16px; margin-top:10px;
+    background:transparent; color:var(--brand); border:2px dashed var(--brand);
+    font-weight:800; font-size:15.5px;
+  }
+  .timeline{display:flex; flex-wrap:wrap; gap:10px; margin-top:16px}
+  .thumb{
+    position:relative; width:76px; border:3px solid transparent; border-radius:14px; padding:0;
+    background:var(--panel2); overflow:hidden; text-align:center;
+  }
+  .thumb img,.thumb video{width:100%; height:88px; object-fit:cover; display:block; background:#000}
+  .thumb .meta{display:block; font-size:12px; font-weight:800; padding:3px 2px; color:var(--ink)}
+  .thumb[aria-pressed="true"]{border-color:var(--accent)}
+  .thumb .num{
+    position:absolute; top:4px; left:4px; background:rgba(0,0,0,.65); color:#fff;
+    border-radius:999px; font-size:12px; font-weight:800; padding:1px 8px;
+  }
+  .empty-note{color:var(--muted); font-size:14.5px; margin:14px 0 0}
+  .total{font-weight:800; margin-top:12px}
+  .field{margin:16px 0}
+  .field>label,.field>.flabel{display:block; font-weight:800; margin-bottom:8px; font-size:15px}
+  .field input[type=text]{
+    width:100%; min-height:52px; border:1.5px solid var(--line); border-radius:14px;
+    padding:12px 14px; background:var(--bg); color:var(--ink); font-size:16px;
+  }
+  .field input[type=range]{width:100%; accent-color:var(--brand); height:40px}
+  .range-val{font-weight:800; color:var(--brand)}
+  .swatches{display:flex; flex-wrap:wrap; gap:10px}
+  .swatch{
+    width:44px; height:44px; border-radius:50%; border:3px solid var(--line); padding:0;
+  }
+  .swatch[aria-pressed="true"]{border-color:var(--accent); box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--accent)}
+  .row-btns{display:flex; flex-wrap:wrap; gap:8px; margin-top:18px}
+  .small-btn{
+    flex:1 1 30%; min-height:48px; border-radius:14px; border:1.5px solid var(--line);
+    background:var(--chip); color:var(--ink); font-weight:800; font-size:14.5px; padding:10px 8px;
+  }
+  .small-btn.danger{color:var(--danger); border-color:var(--danger); background:transparent}
+  .small-btn:disabled{opacity:.45; cursor:not-allowed}
+  .audio-line{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; font-weight:700}
+  .audio-line .name{flex:1; min-width:140px; overflow-wrap:anywhere}
+  .audio-line button{
+    min-height:42px; border-radius:12px; border:1.5px solid var(--line);
+    background:var(--chip); color:var(--danger); font-weight:800; padding:8px 14px;
+  }
+  .rec-dot{display:inline-block; width:12px; height:12px; border-radius:50%; background:var(--danger); margin-right:6px; vertical-align:-1px}
+  .progress{height:14px; border-radius:999px; background:var(--panel2); overflow:hidden; margin-top:14px; display:none}
+  .progress>i{display:block; height:100%; width:0; background:var(--accent); border-radius:999px; transition:width .2s linear}
+  .result{margin-top:16px; display:none}
+  .result video{width:100%; max-height:420px; border-radius:16px; background:#000; display:block}
+  .result a.download{
+    display:flex; align-items:center; justify-content:center; min-height:56px; margin-top:12px;
+    background:var(--brand); color:var(--brand-ink); border-radius:16px; text-decoration:none;
+    font-family:"Baloo 2",sans-serif; font-weight:800; font-size:17px; padding:12px 16px; text-align:center;
+  }
+  .status{margin-top:12px; font-weight:700; min-height:1.4em}
+  .status.err{color:var(--danger)}
+  .fine{color:var(--muted); font-size:13.5px; margin-top:12px}
+  .hidden-input{display:none}
+  [hidden]{display:none !important}
+  @media (prefers-reduced-motion: reduce){ .progress>i{transition:none} }
+</style>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#16a34a"><link rel="icon" href="icon-192.png"></head>
+<body>
+<div class="wrap">
+  <h1>3 steps mein video tayyar</h1>
+  <p class="sub">Tasveerein ya video clips chunein, upar text likhein, phir ek button dabayein — video download ho jayegi. Koi mushkil setting nahi.</p>
+  <ol class="steps">
+    <li><span class="n">1</span> Tasveer / Video</li>
+    <li><span class="n">2</span> Text aur style</li>
+    <li><span class="n">3</span> Video download</li>
+  </ol>
+
+  <div class="layout">
+    <div class="preview-col">
+      <div class="stage">
+        <canvas id="screen" width="720" height="1280" aria-label="Video preview"></canvas>
+        <div class="transport">
+          <button class="play-btn" id="playBtn" aria-label="Play / Pause" disabled>▶</button>
+          <input type="range" id="seek" min="0" max="0" step="0.05" value="0" aria-label="Video ki position">
+          <span class="time" id="timeLbl">0:00 / 0:00</span>
+        </div>
+        <div class="format-row">
+          <span class="lbl">Size:</span>
+          <div class="seg" id="formatSeg" role="group" aria-label="Video size">
+            <button data-fmt="shorts" aria-pressed="true">Shorts 9:16</button>
+            <button data-fmt="wide" aria-pressed="false">YouTube 16:9</button>
+            <button data-fmt="square" aria-pressed="false">Square 1:1</button>
+          </div>
+        </div>
+      </div>
+      <p class="fine">Preview upar chal raha hai. Jo kuch preview mein nazar aayega, wahi download wali video mein hoga.</p>
+    </div>
+
+    <div>
+      <!-- STEP 1 -->
+      <section class="card" aria-labelledby="s1">
+        <h2 id="s1"><span class="n">1</span> Tasveer ya video chunein</h2>
+        <p class="hint">Ek se zyada tasveerein ek sath bhi chun sakte hain. Har tasveer ek scene ban jayegi.</p>
+        <button class="big-btn" id="addBtn">＋ Tasveer / Video add karein</button>
+        <input class="hidden-input" type="file" id="fileInput" accept="image/*,video/*" multiple aria-label="Tasveer ya video files chunein">
+        <button class="ghost-btn" id="demoBtn">Pehle demo video se try karein</button>
+        <div class="timeline" id="timeline" role="group" aria-label="Scenes ki list"></div>
+        <p class="empty-note" id="emptyNote">Abhi koi scene nahi hai. Upar walay button se tasveer add karein, ya demo try karein.</p>
+        <p class="total" id="totalLbl" hidden></p>
+      </section>
+
+      <!-- STEP 2 -->
+      <section class="card" id="editCard" aria-labelledby="s2" hidden>
+        <h2 id="s2"><span class="n">2</span> <span id="editTitle">Scene ka text aur style</span></h2>
+        <p class="hint">Upar kisi scene par click karein, phir yahan us ka text aur style badlein.</p>
+
+        <div class="field">
+          <label for="clipText">Is scene par kya likha aaye?</label>
+          <input type="text" id="clipText" maxlength="90" placeholder="Masalan: Bandar ne kela khaya!">
+        </div>
+
+        <div class="field">
+          <span class="flabel">Text kahan ho?</span>
+          <div class="seg" id="posSeg" role="group" aria-label="Text ki jagah">
+            <button data-pos="top" aria-pressed="false">Upar</button>
+            <button data-pos="center" aria-pressed="false">Darmiyan</button>
+            <button data-pos="bottom" aria-pressed="true">Neeche</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="flabel">Text ka rang</span>
+          <div class="swatches" id="colorRow" role="group" aria-label="Text ka rang"></div>
+        </div>
+
+        <div class="field">
+          <span class="flabel">Text ka size</span>
+          <div class="seg" id="sizeSeg" role="group" aria-label="Text ka size">
+            <button data-size="0.055" aria-pressed="false">Chhota</button>
+            <button data-size="0.075" aria-pressed="true">Darmiyana</button>
+            <button data-size="0.098" aria-pressed="false">Bara</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="durRange">Ye scene kitni dair chale? <span class="range-val" id="durVal"></span></label>
+          <input type="range" id="durRange" min="1" max="10" step="0.5" value="3">
+        </div>
+
+        <div class="field">
+          <span class="flabel">Tasveer ki harkat (animation)</span>
+          <div class="seg" id="animSeg" role="group" aria-label="Animation">
+            <button data-anim="zoomIn" aria-pressed="true">Zoom in</button>
+            <button data-anim="zoomOut" aria-pressed="false">Zoom out</button>
+            <button data-anim="panLeft" aria-pressed="false">Bayein</button>
+            <button data-anim="panRight" aria-pressed="false">Dayein</button>
+            <button data-anim="none" aria-pressed="false">Ruki hui</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="flabel">Rang / filter</span>
+          <div class="seg" id="filterSeg" role="group" aria-label="Filter">
+            <button data-filter="none" aria-pressed="true">Normal</button>
+            <button data-filter="bright" aria-pressed="false">Roshan</button>
+            <button data-filter="vivid" aria-pressed="false">Chamkila</button>
+            <button data-filter="warm" aria-pressed="false">Garam</button>
+            <button data-filter="cool" aria-pressed="false">Thanda</button>
+            <button data-filter="bw" aria-pressed="false">Black &amp; White</button>
+          </div>
+        </div>
+
+        <div class="row-btns">
+          <button class="small-btn" id="moveLeft">◀ Pehle</button>
+          <button class="small-btn" id="moveRight">Baad mein ▶</button>
+          <button class="small-btn" id="dupBtn">Copy banayein</button>
+          <button class="small-btn danger" id="delBtn">Scene hatayein</button>
+        </div>
+      </section>
+
+      <!-- MUSIC / VOICE -->
+      <section class="card" aria-labelledby="sMusic">
+        <h2 id="sMusic"><span class="n">♪</span> Music ya apni awaz</h2>
+        <p class="hint">Chahein to peeche music lagayein, ya apni awaz record kar ke kahani sunayein. Dono optional hain.</p>
+        <button class="ghost-btn" id="musicBtn" style="margin-top:0">♪ Music file chunein</button>
+        <input class="hidden-input" type="file" id="musicInput" accept="audio/*" aria-label="Music file chunein">
+        <div class="audio-line" id="musicLine" hidden>
+          <span class="name" id="musicName"></span>
+          <button id="musicRemove">Hatayein</button>
+        </div>
+        <div class="field" id="volField" hidden>
+          <label for="volRange">Music ki awaz <span class="range-val" id="volVal">70%</span></label>
+          <input type="range" id="volRange" min="0" max="100" step="5" value="70">
+        </div>
+        <button class="ghost-btn" id="recBtn">● Apni awaz record karein</button>
+        <div class="audio-line" id="voiceLine" hidden>
+          <span class="name" id="voiceName">Aap ki awaz lag gayi hai</span>
+          <button id="voiceRemove">Hatayein</button>
+        </div>
+      </section>
+
+      <!-- STEP 3 -->
+      <section class="card" aria-labelledby="s3">
+        <h2 id="s3"><span class="n">3</span> Video banayein</h2>
+        <p class="hint">Button dabayein, video banti jayegi aur phir download ka button aa jayega. Video jitni lambi hogi, banne mein utna hi waqt lagega.</p>
+        <button class="big-btn accent" id="exportBtn" disabled>⬇ Video banayein aur download karein</button>
+        <div class="progress" id="exportProg"><i></i></div>
+        <p class="status" id="status" aria-live="polite"></p>
+        <div class="result" id="result">
+          <video id="resultVideo" controls playsinline></video>
+          <a class="download" id="downloadLink" href="#" download="meri-video.webm">⬇ Video download karein</a>
+          <p class="fine" id="resultInfo"></p>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<audio id="musicEl" loop preload="auto"></audio>
+<audio id="voiceEl" preload="auto"></audio>
+
+<script>
+(function(){
+  "use strict";
+  var canvas = document.getElementById("screen");
+  var ctx = canvas.getContext("2d");
+  var FORMATS = { shorts:[720,1280], wide:[1280,720], square:[960,960] };
+  var FILTERS = {
+    none:"none",
+    bright:"brightness(1.18) saturate(1.1)",
+    vivid:"saturate(1.65) contrast(1.12)",
+    warm:"sepia(0.35) saturate(1.25) brightness(1.05)",
+    cool:"hue-rotate(18deg) saturate(1.1) brightness(1.03)",
+    bw:"grayscale(1) contrast(1.08)"
+  };
+  var COLORS = ["#ffffff","#ffd93d","#ff8a3d","#ff5a5a","#4ade80","#38bdf8","#111111"];
+
+  var clips = [];
+  var selected = -1;
+  var playing = false, exporting = false;
+  var curTime = 0, lastStamp = null;
+  var idSeq = 1;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var playBtn=$("playBtn"), seek=$("seek"), timeLbl=$("timeLbl"), statusEl=$("status");
+
+  function setStatus(msg, isErr){
+    statusEl.textContent = msg || "";
+    statusEl.className = "status" + (isErr ? " err" : "");
+  }
+  function totalDur(){ return clips.reduce(function(s,c){return s+c.duration;},0); }
+  function clipStart(i){ var s=0; for(var k=0;k<i;k++) s+=clips[k].duration; return s; }
+  function fmt(t){
+    t = Math.max(0, Math.round(t));
+    return Math.floor(t/60) + ":" + ("0"+(t%60)).slice(-2);
+  }
+
+  /* ---------- drawing ---------- */
+  function drawPlaceholder(){
+    var W=canvas.width, H=canvas.height;
+    var g=ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,"#1d5c4a"); g.addColorStop(1,"#0e3529");
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle="rgba(255,217,61,.9)";
+    ctx.beginPath(); ctx.arc(W*0.82,H*0.14,W*0.07,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="rgba(255,255,255,.14)";
+    ctx.beginPath(); ctx.ellipse(W*0.25,H*0.2,W*0.18,H*0.035,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(W*0.6,H*0.3,W*0.22,H*0.04,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="#ffffff"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.font="800 "+Math.round(W*0.085)+"px 'Baloo 2',sans-serif";
+    ctx.fillText("Video yahan", W/2, H*0.46);
+    ctx.fillText("nazar aayegi", W/2, H*0.46 + W*0.11);
+    ctx.font="700 "+Math.round(W*0.042)+"px 'Nunito',sans-serif";
+    ctx.fillStyle="rgba(255,255,255,.85)";
+    ctx.fillText("Pehle tasveer add karein", W/2, H*0.46 + W*0.21);
+  }
+
+  function drawClip(clip, prog, alpha){
+    var W=canvas.width, H=canvas.height;
+    var src = clip.el;
+    var sw = clip.type==="video" ? src.videoWidth : src.naturalWidth;
+    var sh = clip.type==="video" ? src.videoHeight : src.naturalHeight;
+    if(!sw || !sh) return;
+    if(clip.type==="video" && src.readyState < 2) return;
+    var scale = Math.max(W/sw, H/sh);
+    var zoom = 1, ox = 0;
+    if(clip.anim==="zoomIn")  zoom = 1 + 0.16*prog;
+    if(clip.anim==="zoomOut") zoom = 1.16 - 0.16*prog;
+    if(clip.anim==="panLeft"){ zoom=1.14; ox = (0.5-prog)*W*0.09; }
+    if(clip.anim==="panRight"){ zoom=1.14; ox = (prog-0.5)*W*0.09; }
+    var dw = sw*scale*zoom, dh = sh*scale*zoom;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.filter = FILTERS[clip.filter] || "none";
+    ctx.drawImage(src, (W-dw)/2 + ox, (H-dh)/2, dw, dh);
+    ctx.restore();
+  }
+
+  function wrapLines(text, maxW){
+    var words = text.split(/\s+/).filter(Boolean), lines=[], line="";
+    words.forEach(function(w){
+      var test = line ? line+" "+w : w;
+      if(ctx.measureText(test).width > maxW && line){ lines.push(line); line=w; }
+      else line=test;
+    });
+    if(line) lines.push(line);
+    return lines.slice(0,4);
+  }
+
+  function drawText(clip){
+    var text = (clip.text||"").trim();
+    if(!text) return;
+    var W=canvas.width, H=canvas.height;
+    var size = Math.round(W * clip.textSize);
+    ctx.font = "800 "+size+"px 'Baloo 2','Nunito',sans-serif";
+    var lines = wrapLines(text, W*0.84);
+    var lineH = size*1.22, blockH = lines.length*lineH;
+    var cy = clip.textPos==="top" ? H*0.13 : clip.textPos==="center" ? H*0.5 : H*0.86;
+    var maxLineW = Math.max.apply(null, lines.map(function(l){return ctx.measureText(l).width;}));
+    var padX=size*0.45, padY=size*0.32;
+    ctx.save();
+    ctx.fillStyle="rgba(0,0,0,0.42)";
+    var bx=(W-maxLineW)/2-padX, by=cy-blockH/2-padY, bw=maxLineW+padX*2, bh=blockH+padY*2, r=size*0.35;
+    ctx.beginPath();
+    ctx.moveTo(bx+r,by);
+    ctx.arcTo(bx+bw,by,bx+bw,by+bh,r); ctx.arcTo(bx+bw,by+bh,bx,by+bh,r);
+    ctx.arcTo(bx,by+bh,bx,by,r); ctx.arcTo(bx,by,bx+bw,by,r);
+    ctx.closePath(); ctx.fill();
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.lineWidth = Math.max(2, size*0.09);
+    ctx.strokeStyle="rgba(0,0,0,0.55)"; ctx.lineJoin="round";
+    ctx.fillStyle=clip.textColor;
+    lines.forEach(function(l,i){
+      var y = cy - blockH/2 + lineH*(i+0.5);
+      ctx.strokeText(l, W/2, y);
+      ctx.fillText(l, W/2, y);
+    });
+    ctx.restore();
+  }
+
+  function activeIndex(t){
+    var acc=0;
+    for(var i=0;i<clips.length;i++){
+      if(t < acc + clips[i].duration) return {i:i, local:t-acc};
+      acc += clips[i].duration;
+    }
+    var last = clips.length-1;
+    return {i:last, local:clips[last].duration};
+  }
+
+  function draw(){
+    ctx.filter="none"; ctx.globalAlpha=1;
+    ctx.fillStyle="#000"; ctx.fillRect(0,0,canvas.width,canvas.height);
+    if(!clips.length){ drawPlaceholder(); return; }
+    var a = activeIndex(Math.min(curTime, totalDur()-0.001));
+    var clip = clips[a.i];
+    var prog = clip.duration ? a.local/clip.duration : 0;
+    drawClip(clip, prog, 1);
+    var remain = clip.duration - a.local;
+    if(remain < 0.45 && a.i < clips.length-1){
+      drawClip(clips[a.i+1], 0, 1 - remain/0.45);
+    }
+    drawText(clip);
+  }
+
+  /* ---------- audio graph ---------- */
+  var musicEl=$("musicEl"), voiceEl=$("voiceEl");
+  var audioCtx=null, streamDest=null, musicGain=null, voiceGain=null, graphBuilt=false;
+  function ensureAudio(){
+    if(graphBuilt){ if(audioCtx.state==="suspended") audioCtx.resume(); return; }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return;
+    audioCtx = new AC();
+    streamDest = audioCtx.createMediaStreamDestination();
+    musicGain = audioCtx.createGain(); musicGain.gain.value = $("volRange").value/100;
+    voiceGain = audioCtx.createGain(); voiceGain.gain.value = 1;
+    var ms = audioCtx.createMediaElementSource(musicEl);
+    ms.connect(musicGain); musicGain.connect(audioCtx.destination); musicGain.connect(streamDest);
+    var vs = audioCtx.createMediaElementSource(voiceEl);
+    vs.connect(voiceGain); voiceGain.connect(audioCtx.destination); voiceGain.connect(streamDest);
+    graphBuilt = true;
+  }
+  function syncAudio(){
+    var hasMusic = !!musicEl.src, hasVoice = !!voiceEl.src;
+    if(playing && (hasMusic || hasVoice)){
+      ensureAudio();
+      if(hasMusic){
+        if(musicEl.duration && Math.abs(musicEl.currentTime - (curTime % musicEl.duration)) > 0.6)
+          musicEl.currentTime = curTime % musicEl.duration;
+        if(musicEl.paused) musicEl.play().catch(function(){});
+      }
+      if(hasVoice){
+        if(Math.abs(voiceEl.currentTime - curTime) > 0.6 && curTime < (voiceEl.duration||0))
+          voiceEl.currentTime = curTime;
+        if(voiceEl.paused && curTime < (voiceEl.duration||0)) voiceEl.play().catch(function(){});
+      }
+    } else {
+      if(!musicEl.paused) musicEl.pause();
+      if(!voiceEl.paused) voiceEl.pause();
+    }
+  }
+  function syncVideos(){
+    if(!clips.length) return;
+    var a = activeIndex(Math.min(curTime, Math.max(0,totalDur()-0.001)));
+    clips.forEach(function(c,i){
+      if(c.type!=="video") return;
+      if(i===a.i){
+        if(Math.abs(c.el.currentTime - a.local) > 0.35){
+          try{ c.el.currentTime = Math.min(a.local, (c.el.duration||a.local)); }catch(e){}
+        }
+        if(playing && c.el.paused) c.el.play().catch(function(){});
+        if(!playing && !c.el.paused) c.el.pause();
+      } else if(!c.el.paused) c.el.pause();
+    });
+  }
+
+  /* ---------- main loop ---------- */
+  function loop(stamp){
+    requestAnimationFrame(loop);
+    if(lastStamp===null) lastStamp=stamp;
+    var dt=(stamp-lastStamp)/1000; lastStamp=stamp;
+    if(playing && clips.length){
+      curTime += dt;
+      var tot=totalDur();
+      if(curTime>=tot){
+        if(exporting){ curTime=tot; finishExport(); }
+        else { curTime=0; }
+      }
+    }
+    syncVideos(); syncAudio(); draw();
+    var tot2=totalDur();
+    seek.max=tot2||0;
+    if(document.activeElement!==seek) seek.value=Math.min(curTime,tot2);
+    timeLbl.textContent=fmt(curTime)+" / "+fmt(tot2);
+    if(exporting && tot2>0){
+      $("exportProg").firstElementChild.style.width=Math.min(100,curTime/tot2*100)+"%";
+    }
+  }
+  requestAnimationFrame(loop);
+
+  playBtn.addEventListener("click", function(){
+    if(!clips.length || exporting) return;
+    playing=!playing;
+    playBtn.textContent=playing?"❚❚":"▶";
+    playBtn.setAttribute("aria-label", playing?"Pause":"Play");
+  });
+  seek.addEventListener("input", function(){ curTime=parseFloat(seek.value)||0; });
+
+  /* ---------- format ---------- */
+  $("formatSeg").addEventListener("click", function(e){
+    var b=e.target.closest("button[data-fmt]"); if(!b) return;
+    Array.prototype.forEach.call(this.children,function(x){x.setAttribute("aria-pressed", x===b?"true":"false");});
+    var d=FORMATS[b.dataset.fmt];
+    canvas.width=d[0]; canvas.height=d[1];
+  });
+
+  /* ---------- clips ---------- */
+  function newClip(type, el, url, duration, text){
+    return {
+      id:idSeq++, type:type, el:el, url:url,
+      duration:duration, maxDuration: type==="video" ? Math.min(60, Math.max(1, el.duration||duration)) : 10,
+      text:text||"", textPos:"bottom", textColor:"#ffffff", textSize:0.075,
+      anim: type==="video" ? "none" : "zoomIn", filter:"none"
+    };
+  }
+  function addClip(clip){
+    clips.push(clip);
+    selected=clips.length-1;
+    refreshUI();
+  }
+  function loadImage(url){
+    return new Promise(function(res,rej){
+      var img=new Image();
+      img.onload=function(){res(img);};
+      img.onerror=rej;
+      img.src=url;
+    });
+  }
+  function loadVideo(url){
+    return new Promise(function(res,rej){
+      var v=document.createElement("video");
+      v.muted=true; v.playsInline=true; v.preload="auto"; v.src=url;
+      v.onloadedmetadata=function(){res(v);};
+      v.onerror=rej;
+    });
+  }
+
+  $("addBtn").addEventListener("click", function(){ $("fileInput").click(); });
+  $("fileInput").addEventListener("change", function(){
+    var files=Array.prototype.slice.call(this.files||[]);
+    this.value="";
+    if(!files.length) return;
+    setStatus("Files load ho rahi hain…");
+    var chain=Promise.resolve(), added=0;
+    files.forEach(function(f){
+      chain=chain.then(function(){
+        var url=URL.createObjectURL(f);
+        if(f.type.indexOf("video/")===0){
+          return loadVideo(url).then(function(v){
+            var d=Math.min(v.duration||5, 30);
+            addClip(newClip("video", v, url, Math.max(1, Math.round(d*2)/2)));
+            added++;
+          });
+        }
+        return loadImage(url).then(function(img){
+          addClip(newClip("image", img, url, 3));
+          added++;
+        });
+      }).catch(function(){});
+    });
+    chain.then(function(){
+      setStatus(added ? added+" scene add ho gaye. Ab text likhein ya seedha video banayein." : "Ye file nahi khul saki. Doosri tasveer try karein.", !added);
+      if(added){ curTime=clipStart(selected); }
+    });
+  });
+
+  /* demo scenes drawn on canvas */
+  function demoScene(kind){
+    var c=document.createElement("canvas"); c.width=720; c.height=1280;
+    var x=c.getContext("2d");
+    function circle(cx,cy,r,col){x.fillStyle=col;x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.fill();}
+    function hill(cy,r,col){x.fillStyle=col;x.beginPath();x.ellipse(360,cy,620,r,0,0,Math.PI*2);x.fill();}
+    if(kind===0){
+      var g=x.createLinearGradient(0,0,0,1280);
+      g.addColorStop(0,"#7ec8f7"); g.addColorStop(1,"#dff4ff");
+      x.fillStyle=g; x.fillRect(0,0,720,1280);
+      circle(590,190,80,"#ffd93d"); circle(590,190,105,"rgba(255,217,61,.35)");
+      x.fillStyle="#ffffff";
+      [[170,220,90],[260,200,70],[480,360,80],[570,345,60]].forEach(function(p){
+        x.beginPath(); x.ellipse(p[0],p[1],p[2],p[2]*0.42,0,0,Math.PI*2); x.fill();
+      });
+      hill(1330,330,"#57b96a"); hill(1420,320,"#3d9c52");
+      [["#ff5a5a",180,560],["#f5a623",330,470],["#38bdf8",480,580],["#b06ee8",580,440]].forEach(function(b){
+        x.strokeStyle="rgba(60,60,60,.55)"; x.lineWidth=3;
+        x.beginPath(); x.moveTo(b[1],b[2]+95); x.quadraticCurveTo(b[1]+18,b[2]+190,b[1]-8,b[2]+280); x.stroke();
+        x.fillStyle=b[0]; x.beginPath(); x.ellipse(b[1],b[2],62,78,0,0,Math.PI*2); x.fill();
+        x.fillStyle="rgba(255,255,255,.5)"; x.beginPath(); x.ellipse(b[1]-22,b[2]-30,16,26,-0.4,0,Math.PI*2); x.fill();
+      });
+    } else if(kind===1){
+      var g2=x.createLinearGradient(0,0,0,1280);
+      g2.addColorStop(0,"#ffb35c"); g2.addColorStop(0.6,"#ff8a5c"); g2.addColorStop(1,"#e86a7a");
+      x.fillStyle=g2; x.fillRect(0,0,720,1280);
+      circle(360,620,150,"#fff3c4"); circle(360,620,190,"rgba(255,243,196,.35)");
+      hill(1340,340,"#7a4a63"); hill(1440,330,"#5c3550");
+      [[110,880],[610,850],[200,960],[530,970]].forEach(function(t){
+        x.fillStyle="#3d2436"; x.fillRect(t[0]-13,t[1],26,190);
+        circle(t[0],t[1]-40,95,"#4a2c42"); circle(t[0]-70,t[1]+10,62,"#4a2c42"); circle(t[0]+70,t[1]+10,62,"#4a2c42");
+      });
+      x.fillStyle="rgba(255,255,255,.9)";
+      [[200,300],[300,250],[470,290]].forEach(function(b){
+        x.lineWidth=6; x.strokeStyle="rgba(70,35,55,.8)"; x.lineCap="round";
+        x.beginPath(); x.arc(b[0]-26,b[1],26,Math.PI*1.15,Math.PI*1.85); x.stroke();
+        x.beginPath(); x.arc(b[0]+26,b[1],26,Math.PI*1.15,Math.PI*1.85); x.stroke();
+      });
+    } else {
+      var g3=x.createLinearGradient(0,0,0,1280);
+      g3.addColorStop(0,"#14264d"); g3.addColorStop(1,"#2c4a7c");
+      x.fillStyle=g3; x.fillRect(0,0,720,1280);
+      for(var i=0;i<110;i++){
+        var sx=(i*137)%720, sy=(i*251)%900, sr=2+(i%3);
+        circle(sx,sy,sr,"rgba(255,255,255,"+(0.45+(i%5)*0.12)+")");
+      }
+      circle(540,230,88,"#f7ead0"); circle(500,205,78,"#1a2f57");
+      hill(1350,330,"#1e3a2e"); hill(1450,320,"#152c22");
+      [[150,980],[580,940]].forEach(function(t){
+        x.fillStyle="#0d1f18"; x.fillRect(t[0]-12,t[1],24,180);
+        circle(t[0],t[1]-35,88,"#123527"); circle(t[0]-64,t[1]+12,56,"#123527"); circle(t[0]+64,t[1]+12,56,"#123527");
+      });
+      x.fillStyle="#ffd93d";
+      x.font="800 54px 'Baloo 2',sans-serif"; x.textAlign="center";
+      x.fillText("★ ★ ★",360,560);
+    }
+    return c.toDataURL("image/jpeg",0.9);
+  }
+  $("demoBtn").addEventListener("click", function(){
+    var texts=["Assalam-o-Alaikum dosto!","Bandar aur Billi ki kahani","Maza aa gaya! Like karein"];
+    var chain=Promise.resolve();
+    [0,1,2].forEach(function(k){
+      chain=chain.then(function(){
+        var url=demoScene(k);
+        return loadImage(url).then(function(img){
+          var clip=newClip("image",img,url,3,texts[k]);
+          clip.anim=["zoomIn","panRight","zoomOut"][k];
+          addClip(clip);
+        });
+      });
+    });
+    chain.then(function(){
+      selected=0; curTime=0; refreshUI();
+      setStatus("Demo tayyar hai. Play dabayein, phir Step 3 se video download kar ke dekhein.");
+    });
+  });
+
+  /* ---------- UI refresh ---------- */
+  function refreshUI(){
+    var tl=$("timeline");
+    tl.innerHTML="";
+    clips.forEach(function(c,i){
+      var b=document.createElement("button");
+      b.className="thumb";
+      b.setAttribute("aria-pressed", i===selected?"true":"false");
+      b.setAttribute("aria-label","Scene "+(i+1)+", "+c.duration+" second");
+      var media;
+      if(c.type==="video"){
+        media=document.createElement("video");
+        media.muted=true; media.playsInline=true; media.preload="metadata";
+        media.src=c.url+"#t=0.4";
+      } else {
+        media=document.createElement("img");
+        media.src=c.url; media.alt="";
+      }
+      var num=document.createElement("span"); num.className="num"; num.textContent=i+1;
+      var meta=document.createElement("span"); meta.className="meta";
+      meta.textContent=(c.type==="video"?"Video ":"Photo ")+c.duration+"s";
+      b.appendChild(media); b.appendChild(num); b.appendChild(meta);
+      b.addEventListener("click", function(){
+        selected=i; curTime=clipStart(i); refreshUI();
+      });
+      tl.appendChild(b);
+    });
+    $("emptyNote").hidden=clips.length>0;
+    var tot=$("totalLbl");
+    tot.hidden=!clips.length;
+    if(clips.length) tot.textContent="Kul "+clips.length+" scene — video "+fmt(totalDur())+" ki banegi.";
+    playBtn.disabled=!clips.length;
+    $("exportBtn").disabled=!clips.length || exporting;
+    $("editCard").hidden=!clips.length;
+    if(clips.length && selected>=0) syncEditor();
+  }
+
+  function pressSeg(segId, attr, value){
+    Array.prototype.forEach.call($(segId).children, function(b){
+      b.setAttribute("aria-pressed", String(b.dataset[attr])===String(value)?"true":"false");
+    });
+  }
+  function syncEditor(){
+    var c=clips[selected]; if(!c) return;
+    $("editTitle").textContent="Scene "+(selected+1)+" ka text aur style";
+    if(document.activeElement!==$("clipText")) $("clipText").value=c.text;
+    pressSeg("posSeg","pos",c.textPos);
+    pressSeg("sizeSeg","size",c.textSize);
+    pressSeg("animSeg","anim",c.anim);
+    pressSeg("filterSeg","filter",c.filter);
+    var dr=$("durRange");
+    dr.max=c.maxDuration; dr.value=c.duration;
+    $("durVal").textContent="— "+c.duration+" second";
+    Array.prototype.forEach.call($("colorRow").children, function(b){
+      b.setAttribute("aria-pressed", b.dataset.color===c.textColor?"true":"false");
+    });
+    $("moveLeft").disabled=selected===0;
+    $("moveRight").disabled=selected===clips.length-1;
+  }
+
+  /* color swatches */
+  COLORS.forEach(function(col){
+    var b=document.createElement("button");
+    b.className="swatch"; b.style.background=col; b.dataset.color=col;
+    b.setAttribute("aria-label","Rang "+col);
+    b.setAttribute("aria-pressed", col==="#ffffff"?"true":"false");
+    b.addEventListener("click", function(){
+      if(selected<0) return;
+      clips[selected].textColor=col; syncEditor();
+    });
+    $("colorRow").appendChild(b);
+  });
+
+  $("clipText").addEventListener("input", function(){
+    if(selected>=0) clips[selected].text=this.value;
+  });
+  function segHandler(segId, attr, apply){
+    $(segId).addEventListener("click", function(e){
+      var b=e.target.closest("button"); if(!b || selected<0) return;
+      apply(clips[selected], b.dataset[attr]);
+      syncEditor();
+    });
+  }
+  segHandler("posSeg","pos",function(c,v){c.textPos=v;});
+  segHandler("sizeSeg","size",function(c,v){c.textSize=parseFloat(v);});
+  segHandler("animSeg","anim",function(c,v){c.anim=v;});
+  segHandler("filterSeg","filter",function(c,v){c.filter=v;});
+  $("durRange").addEventListener("input", function(){
+    if(selected<0) return;
+    clips[selected].duration=parseFloat(this.value);
+    $("durVal").textContent="— "+clips[selected].duration+" second";
+    refreshTimelineMeta();
+  });
+  function refreshTimelineMeta(){
+    var tot=$("totalLbl");
+    if(clips.length) tot.textContent="Kul "+clips.length+" scene — video "+fmt(totalDur())+" ki banegi.";
+    var thumbs=$("timeline").children;
+    clips.forEach(function(c,i){
+      if(thumbs[i]) thumbs[i].querySelector(".meta").textContent=(c.type==="video"?"Video ":"Photo ")+c.duration+"s";
+    });
+  }
+  $("moveLeft").addEventListener("click", function(){
+    if(selected<=0) return;
+    var t=clips[selected-1]; clips[selected-1]=clips[selected]; clips[selected]=t;
+    selected--; curTime=clipStart(selected); refreshUI();
+  });
+  $("moveRight").addEventListener("click", function(){
+    if(selected>=clips.length-1) return;
+    var t=clips[selected+1]; clips[selected+1]=clips[selected]; clips[selected]=t;
+    selected++; curTime=clipStart(selected); refreshUI();
+  });
+  $("dupBtn").addEventListener("click", function(){
+    if(selected<0) return;
+    var c=clips[selected], copy;
+    if(c.type==="video"){
+      copy=newClip("video", c.el, c.url, c.duration, c.text);
+    } else {
+      copy=newClip("image", c.el, c.url, c.duration, c.text);
+    }
+    copy.textPos=c.textPos; copy.textColor=c.textColor; copy.textSize=c.textSize;
+    copy.anim=c.anim; copy.filter=c.filter; copy.maxDuration=c.maxDuration;
+    clips.splice(selected+1,0,copy);
+    selected++; refreshUI();
+    setStatus("Scene ki copy ban gayi. Us ka text badal sakte hain.");
+  });
+  $("delBtn").addEventListener("click", function(){
+    if(selected<0) return;
+    clips.splice(selected,1);
+    if(selected>=clips.length) selected=clips.length-1;
+    curTime=selected>=0?clipStart(selected):0;
+    if(!clips.length){ playing=false; playBtn.textContent="▶"; }
+    refreshUI();
+  });
+
+  /* ---------- music ---------- */
+  $("musicBtn").addEventListener("click", function(){ $("musicInput").click(); });
+  $("musicInput").addEventListener("change", function(){
+    var f=this.files && this.files[0];
+    this.value="";
+    if(!f) return;
+    musicEl.src=URL.createObjectURL(f);
+    $("musicName").textContent="♪ "+f.name;
+    $("musicLine").hidden=false;
+    $("volField").hidden=false;
+    setStatus("Music lag gaya. Play dabayein, music preview mein bhi sunega.");
+  });
+  $("musicRemove").addEventListener("click", function(){
+    musicEl.pause(); musicEl.removeAttribute("src"); musicEl.load();
+    $("musicLine").hidden=true; $("volField").hidden=true;
+  });
+  $("volRange").addEventListener("input", function(){
+    $("volVal").textContent=this.value+"%";
+    if(musicGain) musicGain.gain.value=this.value/100;
+  });
+
+  /* ---------- voice recording ---------- */
+  var recorder=null, recChunks=[], recTimer=null, recStart=0;
+  $("recBtn").addEventListener("click", function(){
+    if(recorder && recorder.state==="recording"){ recorder.stop(); return; }
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder==="undefined"){
+      setStatus("Is browser mein awaz record nahi ho sakti. Music file laga lein.", true);
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+      recChunks=[];
+      recorder=new MediaRecorder(stream);
+      recorder.ondataavailable=function(e){ if(e.data.size) recChunks.push(e.data); };
+      recorder.onstop=function(){
+        stream.getTracks().forEach(function(t){t.stop();});
+        clearInterval(recTimer);
+        var blob=new Blob(recChunks,{type:recorder.mimeType||"audio/webm"});
+        voiceEl.src=URL.createObjectURL(blob);
+        $("voiceLine").hidden=false;
+        $("recBtn").innerHTML="● Dobara awaz record karein";
+        setStatus("Awaz lag gayi. Play dabayein aur sun lein.");
+      };
+      recorder.start();
+      recStart=Date.now();
+      var btn=$("recBtn");
+      btn.innerHTML='<span class="rec-dot"></span>Recording… rokne ke liye dabayein (0s)';
+      recTimer=setInterval(function(){
+        var s=Math.round((Date.now()-recStart)/1000);
+        btn.innerHTML='<span class="rec-dot"></span>Recording… rokne ke liye dabayein ('+s+'s)';
+      },500);
+      setStatus("Bolna shuru karein…");
+    }).catch(function(){
+      setStatus("Microphone ki ijazat nahi mili. Browser mein mic allow kar ke dobara try karein.", true);
+    });
+  });
+  $("voiceRemove").addEventListener("click", function(){
+    voiceEl.pause(); voiceEl.removeAttribute("src"); voiceEl.load();
+    $("voiceLine").hidden=true;
+    $("recBtn").innerHTML="● Apni awaz record karein";
+  });
+
+  /* ---------- export ---------- */
+  var mediaRecorder=null, exportChunks=[], exportMime="";
+  $("exportBtn").addEventListener("click", function(){
+    if(!clips.length || exporting) return;
+    if(typeof MediaRecorder==="undefined" || !canvas.captureStream){
+      setStatus("Is browser mein video nahi ban sakti. Chrome browser mein kholein.", true);
+      return;
+    }
+    var candidates=[
+      "video/mp4;codecs=avc1.640028,mp4a.40.2",
+      "video/mp4",
+      "video/webm;codecs=vp9,opus",
+      "video/webm;codecs=vp8,opus",
+      "video/webm"
+    ];
+    exportMime="";
+    for(var i=0;i<candidates.length;i++){
+      if(MediaRecorder.isTypeSupported(candidates[i])){ exportMime=candidates[i]; break; }
+    }
+    ensureAudio();
+    var stream=canvas.captureStream(30);
+    if((musicEl.src || voiceEl.src) && streamDest){
+      streamDest.stream.getAudioTracks().forEach(function(t){ stream.addTrack(t); });
+    }
+    exportChunks=[];
+    try{
+      mediaRecorder=new MediaRecorder(stream,{
+        mimeType:exportMime||undefined,
+        videoBitsPerSecond:8000000,
+        audioBitsPerSecond:128000
+      });
+    }catch(e){
+      mediaRecorder=new MediaRecorder(stream);
+      exportMime=mediaRecorder.mimeType;
+    }
+    mediaRecorder.ondataavailable=function(e){ if(e.data.size) exportChunks.push(e.data); };
+    mediaRecorder.onstop=showResult;
+    exporting=true;
+    $("exportBtn").disabled=true;
+    $("exportBtn").textContent="Video ban rahi hai… intezar karein";
+    $("result").style.display="none";
+    var prog=$("exportProg");
+    prog.style.display="block";
+    prog.firstElementChild.style.width="0%";
+    curTime=0;
+    if(musicEl.src) musicEl.currentTime=0;
+    if(voiceEl.src) voiceEl.currentTime=0;
+    clips.forEach(function(c){ if(c.type==="video"){ try{c.el.currentTime=0;}catch(e){} } });
+    playing=true;
+    playBtn.textContent="❚❚";
+    mediaRecorder.start(250);
+    setStatus("Video ban rahi hai… ye page khula rakhein.");
+  });
+  function finishExport(){
+    playing=false;
+    playBtn.textContent="▶";
+    exporting=false;
+    if(mediaRecorder && mediaRecorder.state!=="inactive") mediaRecorder.stop();
+  }
+  function showResult(){
+    var type=(exportMime||"video/webm").split(";")[0];
+    var ext=type.indexOf("mp4")>=0?"mp4":"webm";
+    var blob=new Blob(exportChunks,{type:type});
+    var url=URL.createObjectURL(blob);
+    $("resultVideo").src=url;
+    var link=$("downloadLink");
+    link.href=url;
+    link.download="meri-video."+ext;
+    $("resultInfo").textContent=
+      "Video tayyar hai ("+(blob.size/1048576).toFixed(1)+" MB, "+ext.toUpperCase()+" format). "+
+      (ext==="webm" ? "YouTube par ye format seedha upload ho jata hai." : "Ye video har jagah chalegi.");
+    $("result").style.display="block";
+    $("exportProg").style.display="none";
+    $("exportBtn").disabled=false;
+    $("exportBtn").textContent="⬇ Video banayein aur download karein";
+    setStatus("Mubarak! Video ban gayi. Neeche se download kar lein.");
+    $("result").scrollIntoView({behavior:"smooth", block:"nearest"});
+  }
+
+  refreshUI();
+})();
+</script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}</script></body>
+</html>
