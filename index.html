@@ -192,6 +192,11 @@
   details.guide ol{margin:10px 0 4px; padding-left:22px}
   details.guide li{margin:6px 0}
   .warn{background:#fff3cd; color:#664d03; border-radius:14px; padding:12px 14px; font-weight:700; margin-top:12px}
+  .big-btn.fb{background:#1877f2; color:#ffffff}
+  .fb-way{font-family:"Baloo 2",sans-serif; font-size:18px; margin:20px 0 6px}
+  .fb-steps{margin:8px 0 4px; padding-left:24px}
+  .fb-steps li{margin:8px 0}
+  .fb-note{background:var(--panel2); border-radius:14px; padding:12px 14px; font-weight:700; margin-top:12px}
   @media (prefers-color-scheme: dark){ .warn{background:#3a2f0a; color:#ffe08a} }
   .hidden-input{display:none}
   [hidden]{display:none !important}
@@ -201,7 +206,7 @@
 <body>
 <div class="wrap">
   <h1>3 steps mein video tayyar</h1>
-  <p class="sub">Tasveerein ya video clips chunein, kaatein, 3D animation, sticker aur music lagayein, video ka size bhi kam kar sakte hain — phir ek button dabayein, video download ho jayegi.</p>
+  <p class="sub">Tasveerein ya video clips chunein, kaatein, 3D animation, sticker aur music lagayein, video ka size bhi kam kar sakte hain — phir ek button dabayein, video download ho jayegi. Neeche Facebook Live ki rehnumai bhi hai.</p>
   <ol class="steps">
     <li><span class="n">1</span> Tasveer / Video</li>
     <li><span class="n">2</span> Text aur style</li>
@@ -714,6 +719,43 @@
         </details>
 
         <p class="status" id="liveStatus" aria-live="polite"></p>
+      </section>
+
+      <!-- FACEBOOK LIVE -->
+      <section class="card" aria-labelledby="sFbLive">
+        <h2 id="sFbLive"><span class="n">🔴</span> Facebook Live</h2>
+        <p class="hint">Mobile par chalti video ko Facebook par live dikhana chahte hain? Neeche do asaan raste diye hain.</p>
+        <p class="fb-note">Seedhi baat: is editor se <b>seedha Facebook live nahi hota</b>. Facebook live ke liye khaas system (RTMP / stream key) chahiye hota hai, jo is browser editor ke paas nahi hai. Is liye video pehle yahan banayein, phir neeche walay raston mein se ek chunein.</p>
+
+        <h3 class="fb-way">Rasta 1 — Mobile camera se khud live aayein (sab se asaan)</h3>
+        <p class="mini">Is raste mein aap khud camera se live nazar aayenge, editor wali tayyar video nahi chalegi.</p>
+        <ol class="fb-steps">
+          <li>Mobile mein <b>Facebook app</b> kholein aur apni profile ya Page par jayein jahan live karna hai.</li>
+          <li>Post banane wali jagah par <b>Live video</b> wala option chunein.</li>
+          <li>Pehli dafa camera aur mic ki ijazat mangay to <b>Allow</b> kar dein.</li>
+          <li>Live ka <b>title</b> likhein ke aap kis bare mein baat karenge.</li>
+          <li><b>Go Live</b> dabayein — aap live ho jayenge. Khatam karne ke liye <b>Finish / End</b> dabayein.</li>
+        </ol>
+        <p class="mini">Note: Agar Live ka option nazar na aaye to Facebook ki shart ho sakti hai — account kuch purana aur Page/profile par followers hona chahiye. Aisi surat mein pehle followers barhayein.</p>
+
+        <h3 class="fb-way">Rasta 2 — Tayyar video ko live dikhayein (laptop se)</h3>
+        <p class="mini">Editor mein bani video chalani hai to laptop par muft <b>OBS Studio</b> istemal karein. <b>StreamYard</b> jaisi service se bhi ho sakta hai, lekin us ki kuch sahulatein paid hain, pehle check kar lein.</p>
+        <ol class="fb-steps">
+          <li>Upar <b>step 3</b> se video download kar ke laptop mein le jayein. Facebook ke liye <b>YouTube 16:9</b> wala size behtar rehta hai.</li>
+          <li>Laptop par <b>OBS Studio</b> (bilkul muft hai) kholein aur <b>Media Source</b> se apni video add karein.</li>
+          <li>Laptop ke browser mein neeche walay button se <b>Facebook Live Producer</b> kholein, apni profile ya Page chunein, phir video source mein <b>Streaming software</b> chunein. Wahan aap ko <b>Server URL</b> aur <b>Stream key</b> milegi.</li>
+          <li>OBS mein <b>Settings → Stream</b> mein ja kar <b>Facebook Live</b> chunein aur wahan stream key paste kar dein, phir <b>Start Streaming</b> dabayein.</li>
+          <li>Wapas Live Producer mein jab video ka preview nazar aaye to title likh kar <b>Go Live</b> dabayein. Video khatam honay par OBS mein <b>Stop Streaming</b> aur Facebook par live khatam kar dein.</li>
+        </ol>
+
+        <div class="row-btns">
+          <a class="big-btn fb" href="https://facebook.com/live/producer" target="_blank" rel="noopener">▶ Facebook Live Producer kholein</a>
+          <a class="big-btn" href="https://streamyard.com" target="_blank" rel="noopener">StreamYard kholein</a>
+        </div>
+        <p class="mini">Live Producer laptop/computer par behtar khulta hai. Mobile par live ke liye Rasta 1 (Facebook app) istemal karein.</p>
+
+        <p class="warn">⚠ Khabardar: Apni <b>stream key</b> kisi ko kabhi na dein, na screenshot mein dikhayein, na is editor mein kahin likhein — hum aap se stream key nahi mangte. Jis ke paas stream key ho, woh aap ki profile/Page par live kar sakta hai.</p>
+        <p class="warn">⚠ Policy ka khayal rakhein: Pehle se bani video ko asal live keh kar chalana Facebook ki policy ke khilaf ja sakta hai aur Page ko nuqsan ho sakta hai. Behtar hai ke tayyar video ko <b>Premiere</b> ya <b>scheduled post</b> ke tor par lagayein, ya title mein saaf likh dein ke ye pehle se record ki hui video hai.</p>
       </section>
     </div>
   </div>
