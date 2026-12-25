@@ -111,6 +111,14 @@
   .thumb img,.thumb video{width:100%; height:88px; object-fit:cover; display:block; background:#000}
   .thumb .meta{display:block; font-size:12px; font-weight:800; padding:3px 2px; color:var(--ink)}
   .thumb[aria-pressed="true"]{border-color:var(--accent)}
+  .insert-btn{
+    align-self:center; width:44px; height:44px; flex:none; border-radius:50%;
+    border:2.5px dashed var(--brand); background:transparent; color:var(--brand);
+    font-size:26px; font-weight:800; line-height:1; display:grid; place-items:center; padding:0;
+  }
+  .insert-btn:active{background:var(--panel2)}
+  .trim-box{border-top:2px dashed var(--line); margin-top:18px; padding-top:6px}
+  .trim-times{display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font-weight:800}
   .thumb .num{
     position:absolute; top:4px; left:4px; background:rgba(0,0,0,.65); color:#fff;
     border-radius:999px; font-size:12px; font-weight:800; padding:1px 8px;
@@ -164,7 +172,7 @@
 <body>
 <div class="wrap">
   <h1>3 steps mein video tayyar</h1>
-  <p class="sub">Tasveerein ya video clips chunein, upar text likhein, phir ek button dabayein — video download ho jayegi. Koi mushkil setting nahi.</p>
+  <p class="sub">Tasveerein ya video clips chunein, jahan se chaahein kaatein, beech mein naya scene bhi shamil karein, phir ek button dabayein — video download ho jayegi.</p>
   <ol class="steps">
     <li><span class="n">1</span> Tasveer / Video</li>
     <li><span class="n">2</span> Text aur style</li>
@@ -196,7 +204,7 @@
       <!-- STEP 1 -->
       <section class="card" aria-labelledby="s1">
         <h2 id="s1"><span class="n">1</span> Tasveer ya video chunein</h2>
-        <p class="hint">Ek se zyada tasveerein ek sath bhi chun sakte hain. Har tasveer ek scene ban jayegi.</p>
+        <p class="hint">Ek se zyada tasveerein ek sath bhi chun sakte hain. Do scenes ke beech walay <b>+</b> button se wahan naya scene shamil ho jayega.</p>
         <button class="big-btn" id="addBtn">＋ Tasveer / Video add karein</button>
         <input class="hidden-input" type="file" id="fileInput" accept="image/*,video/*" multiple aria-label="Tasveer ya video files chunein">
         <button class="ghost-btn" id="demoBtn">Pehle demo video se try karein</button>
@@ -243,6 +251,18 @@
           <input type="range" id="durRange" min="1" max="10" step="0.5" value="3">
         </div>
 
+        <div class="trim-box" id="trimBox" hidden>
+          <div class="field">
+            <span class="flabel">✂ Video kahan se kahan tak chale?</span>
+            <label for="trimStart">Shuru yahan se kaatein <span class="range-val" id="trimStartVal"></span></label>
+            <input type="range" id="trimStart" min="0" max="10" step="0.1" value="0">
+            <label for="trimEnd">Aakhir yahan par kaatein <span class="range-val" id="trimEndVal"></span></label>
+            <input type="range" id="trimEnd" min="0" max="10" step="0.1" value="10">
+            <div class="trim-times"><span id="trimLen"></span><span id="trimFull"></span></div>
+          </div>
+          <button class="ghost-btn" id="trimPreview" style="margin-top:0">▶ Kata hua hissa dekhein</button>
+        </div>
+
         <div class="field">
           <span class="flabel">Tasveer ki harkat (animation)</span>
           <div class="seg" id="animSeg" role="group" aria-label="Animation">
@@ -266,6 +286,11 @@
           </div>
         </div>
 
+        <div class="row-btns">
+          <button class="small-btn" id="splitBtn">✂ Beech se kaatein</button>
+          <button class="small-btn" id="insertBtn">＋ Is ke baad naya scene</button>
+        </div>
+        <p class="hint" style="margin-top:8px">Beech se kaatne ke liye pehle preview ko us jagah par rokein jahan se kaatna hai, phir button dabayein. Agar preview kahin aur hai to scene darmiyan se kat jayega.</p>
         <div class="row-btns">
           <button class="small-btn" id="moveLeft">◀ Pehle</button>
           <button class="small-btn" id="moveRight">Baad mein ▶</button>
@@ -335,6 +360,7 @@
   var selected = -1;
   var playing = false, exporting = false;
   var curTime = 0, lastStamp = null;
+  var insertAt = null, previewStopAt = null;
   var idSeq = 1;
 
   var $ = function(id){ return document.getElementById(id); };
@@ -346,6 +372,7 @@
   }
   function totalDur(){ return clips.reduce(function(s,c){return s+c.duration;},0); }
   function clipStart(i){ var s=0; for(var k=0;k<i;k++) s+=clips[k].duration; return s; }
+  function round1(t){ return Math.round(t*10)/10; }
   function fmt(t){
     t = Math.max(0, Math.round(t));
     return Math.floor(t/60) + ":" + ("0"+(t%60)).slice(-2);
@@ -501,12 +528,20 @@
     clips.forEach(function(c,i){
       if(c.type!=="video") return;
       if(i===a.i){
-        if(Math.abs(c.el.currentTime - a.local) > 0.35){
-          try{ c.el.currentTime = Math.min(a.local, (c.el.duration||a.local)); }catch(e){}
+        var target = (c.trimStart||0) + a.local;
+        if(Math.abs(c.el.currentTime - target) > 0.35){
+          try{ c.el.currentTime = Math.min(target, (c.el.duration||target)); }catch(e){}
         }
         if(playing && c.el.paused) c.el.play().catch(function(){});
         if(!playing && !c.el.paused) c.el.pause();
-      } else if(!c.el.paused) c.el.pause();
+      } else {
+        if(!c.el.paused) c.el.pause();
+        // agla scene crossfade ke liye tayyar rakhein
+        if(i===a.i+1 && clips[a.i].duration - a.local < 0.6 &&
+           Math.abs(c.el.currentTime - (c.trimStart||0)) > 0.35){
+          try{ c.el.currentTime = c.trimStart||0; }catch(e){}
+        }
+      }
     });
   }
 
@@ -517,6 +552,10 @@
     var dt=(stamp-lastStamp)/1000; lastStamp=stamp;
     if(playing && clips.length){
       curTime += dt;
+      if(previewStopAt!==null && curTime>=previewStopAt && !exporting){
+        curTime=previewStopAt; previewStopAt=null; playing=false;
+        playBtn.textContent="▶"; playBtn.setAttribute("aria-label","Play");
+      }
       var tot=totalDur();
       if(curTime>=tot){
         if(exporting){ curTime=tot; finishExport(); }
@@ -536,11 +575,12 @@
 
   playBtn.addEventListener("click", function(){
     if(!clips.length || exporting) return;
+    previewStopAt=null;
     playing=!playing;
     playBtn.textContent=playing?"❚❚":"▶";
     playBtn.setAttribute("aria-label", playing?"Pause":"Play");
   });
-  seek.addEventListener("input", function(){ curTime=parseFloat(seek.value)||0; });
+  seek.addEventListener("input", function(){ curTime=parseFloat(seek.value)||0; previewStopAt=null; });
 
   /* ---------- format ---------- */
   $("formatSeg").addEventListener("click", function(e){
@@ -552,16 +592,39 @@
 
   /* ---------- clips ---------- */
   function newClip(type, el, url, duration, text){
+    var full = type==="video" ? Math.max(0.5, el.duration||duration) : 10;
     return {
       id:idSeq++, type:type, el:el, url:url,
-      duration:duration, maxDuration: type==="video" ? Math.min(60, Math.max(1, el.duration||duration)) : 10,
+      duration:duration, maxDuration:full, fullDuration:full,
+      trimStart:0, trimEnd: type==="video" ? Math.min(full, duration) : duration,
       text:text||"", textPos:"bottom", textColor:"#ffffff", textSize:0.075,
       anim: type==="video" ? "none" : "zoomIn", filter:"none"
     };
   }
+  function cloneClip(c){
+    var copy;
+    if(c.type==="video"){
+      var v=document.createElement("video");
+      v.muted=true; v.playsInline=true; v.preload="auto"; v.src=c.url;
+      copy=newClip("video", v, c.url, c.duration, c.text);
+      copy.fullDuration=c.fullDuration; copy.maxDuration=c.maxDuration;
+    } else {
+      copy=newClip("image", c.el, c.url, c.duration, c.text);
+    }
+    copy.trimStart=c.trimStart; copy.trimEnd=c.trimEnd;
+    copy.textPos=c.textPos; copy.textColor=c.textColor; copy.textSize=c.textSize;
+    copy.anim=c.anim; copy.filter=c.filter;
+    return copy;
+  }
   function addClip(clip){
-    clips.push(clip);
-    selected=clips.length-1;
+    if(insertAt===null || insertAt>clips.length){
+      clips.push(clip);
+      selected=clips.length-1;
+    } else {
+      clips.splice(insertAt,0,clip);
+      selected=insertAt;
+      insertAt++;
+    }
     refreshUI();
   }
   function loadImage(url){
@@ -581,7 +644,7 @@
     });
   }
 
-  $("addBtn").addEventListener("click", function(){ $("fileInput").click(); });
+  $("addBtn").addEventListener("click", function(){ insertAt=null; $("fileInput").click(); });
   $("fileInput").addEventListener("change", function(){
     var files=Array.prototype.slice.call(this.files||[]);
     this.value="";
@@ -605,8 +668,10 @@
       }).catch(function(){});
     });
     chain.then(function(){
-      setStatus(added ? added+" scene add ho gaye. Ab text likhein ya seedha video banayein." : "Ye file nahi khul saki. Doosri tasveer try karein.", !added);
-      if(added){ curTime=clipStart(selected); }
+      var wasInsert = insertAt!==null;
+      insertAt=null;
+      setStatus(added ? added+" scene "+(wasInsert?"beech mein shamil ho gaye":"add ho gaye")+". Ab text likhein ya seedha video banayein." : "Ye file nahi khul saki. Doosri tasveer try karein.", !added);
+      if(added){ curTime=clipStart(selected); refreshUI(); }
     });
   });
 
@@ -669,6 +734,7 @@
     return c.toDataURL("image/jpeg",0.9);
   }
   $("demoBtn").addEventListener("click", function(){
+    insertAt=null;
     var texts=["Assalam-o-Alaikum dosto!","Bandar aur Billi ki kahani","Maza aa gaya! Like karein"];
     var chain=Promise.resolve();
     [0,1,2].forEach(function(k){
@@ -700,19 +766,31 @@
       if(c.type==="video"){
         media=document.createElement("video");
         media.muted=true; media.playsInline=true; media.preload="metadata";
-        media.src=c.url+"#t=0.4";
+        media.src=c.url+"#t="+((c.trimStart||0)+0.4).toFixed(1);
       } else {
         media=document.createElement("img");
         media.src=c.url; media.alt="";
       }
       var num=document.createElement("span"); num.className="num"; num.textContent=i+1;
       var meta=document.createElement("span"); meta.className="meta";
-      meta.textContent=(c.type==="video"?"Video ":"Photo ")+c.duration+"s";
+      meta.textContent=(c.type==="video"?"Video ":"Photo ")+round1(c.duration)+"s";
       b.appendChild(media); b.appendChild(num); b.appendChild(meta);
       b.addEventListener("click", function(){
-        selected=i; curTime=clipStart(i); refreshUI();
+        selected=i; curTime=clipStart(i); previewStopAt=null; refreshUI();
       });
       tl.appendChild(b);
+      var plus=document.createElement("button");
+      plus.className="insert-btn";
+      plus.textContent="+";
+      plus.setAttribute("aria-label","Scene "+(i+1)+" ke baad naya scene shamil karein");
+      plus.title="Yahan naya scene shamil karein";
+      (function(idx){
+        plus.addEventListener("click", function(){
+          insertAt=idx+1;
+          $("fileInput").click();
+        });
+      })(i);
+      tl.appendChild(plus);
     });
     $("emptyNote").hidden=clips.length>0;
     var tot=$("totalLbl");
@@ -738,8 +816,20 @@
     pressSeg("animSeg","anim",c.anim);
     pressSeg("filterSeg","filter",c.filter);
     var dr=$("durRange");
-    dr.max=c.maxDuration; dr.value=c.duration;
-    $("durVal").textContent="— "+c.duration+" second";
+    dr.max=c.type==="video" ? 10 : c.maxDuration; dr.value=Math.min(c.duration,10);
+    $("durVal").textContent="— "+round1(c.duration)+" second";
+    dr.closest(".field").hidden = c.type==="video";
+    $("trimBox").hidden = c.type!=="video";
+    if(c.type==="video"){
+      var ts=$("trimStart"), te=$("trimEnd");
+      ts.max=c.fullDuration; te.max=c.fullDuration;
+      if(document.activeElement!==ts) ts.value=c.trimStart;
+      if(document.activeElement!==te) te.value=c.trimEnd;
+      $("trimStartVal").textContent="— "+round1(c.trimStart)+" second se";
+      $("trimEndVal").textContent="— "+round1(c.trimEnd)+" second par";
+      $("trimLen").textContent="Kata hua hissa: "+round1(c.duration)+" second";
+      $("trimFull").textContent="Poori video: "+round1(c.fullDuration)+" second";
+    }
     Array.prototype.forEach.call($("colorRow").children, function(b){
       b.setAttribute("aria-pressed", b.dataset.color===c.textColor?"true":"false");
     });
@@ -780,12 +870,65 @@
     $("durVal").textContent="— "+clips[selected].duration+" second";
     refreshTimelineMeta();
   });
+  function applyTrim(fromStart){
+    if(selected<0) return;
+    var c=clips[selected];
+    if(c.type!=="video") return;
+    var start=parseFloat($("trimStart").value)||0;
+    var end=parseFloat($("trimEnd").value)||0;
+    if(end-start<0.5){
+      if(fromStart) start=Math.max(0,end-0.5); else end=Math.min(c.fullDuration,start+0.5);
+    }
+    c.trimStart=round1(start); c.trimEnd=round1(end);
+    c.duration=round1(c.trimEnd-c.trimStart);
+    playing=false; playBtn.textContent="▶"; previewStopAt=null;
+    curTime = clipStart(selected) + (fromStart ? 0 : Math.max(0,c.duration-0.05));
+    syncEditor(); refreshTimelineMeta();
+  }
+  $("trimStart").addEventListener("input", function(){ applyTrim(true); });
+  $("trimEnd").addEventListener("input", function(){ applyTrim(false); });
+  $("trimPreview").addEventListener("click", function(){
+    if(selected<0) return;
+    curTime=clipStart(selected);
+    previewStopAt=curTime+clips[selected].duration;
+    playing=true; playBtn.textContent="❚❚";
+    setStatus("Kata hua hissa chal raha hai — scene "+(selected+1)+" ("+round1(clips[selected].duration)+" second).");
+  });
+  $("insertBtn").addEventListener("click", function(){
+    if(selected<0) return;
+    insertAt=selected+1;
+    $("fileInput").click();
+  });
+  $("splitBtn").addEventListener("click", function(){
+    if(selected<0) return;
+    var c=clips[selected];
+    var start=clipStart(selected);
+    var local=curTime-start;
+    if(local<0.4 || local>c.duration-0.4) local=c.duration/2;
+    if(c.duration<1){ setStatus("Ye scene bohat chhota hai, isay aur nahi kaat sakte.", true); return; }
+    var second=cloneClip(c);
+    if(c.type==="video"){
+      second.trimStart=round1(c.trimStart+local);
+      second.duration=round1(second.trimEnd-second.trimStart);
+      c.trimEnd=round1(c.trimStart+local);
+      c.duration=round1(c.trimEnd-c.trimStart);
+    } else {
+      second.duration=round1(c.duration-local);
+      c.duration=round1(local);
+    }
+    clips.splice(selected+1,0,second);
+    selected=selected+1;
+    curTime=clipStart(selected);
+    previewStopAt=null;
+    refreshUI();
+    setStatus("Scene do hisson mein kat gaya. Ab dono hisson ka text alag alag likh sakte hain, ya beech mein + se naya scene shamil karein.");
+  });
   function refreshTimelineMeta(){
     var tot=$("totalLbl");
     if(clips.length) tot.textContent="Kul "+clips.length+" scene — video "+fmt(totalDur())+" ki banegi.";
-    var thumbs=$("timeline").children;
+    var thumbs=$("timeline").querySelectorAll(".thumb");
     clips.forEach(function(c,i){
-      if(thumbs[i]) thumbs[i].querySelector(".meta").textContent=(c.type==="video"?"Video ":"Photo ")+c.duration+"s";
+      if(thumbs[i]) thumbs[i].querySelector(".meta").textContent=(c.type==="video"?"Video ":"Photo ")+round1(c.duration)+"s";
     });
   }
   $("moveLeft").addEventListener("click", function(){
@@ -800,14 +943,7 @@
   });
   $("dupBtn").addEventListener("click", function(){
     if(selected<0) return;
-    var c=clips[selected], copy;
-    if(c.type==="video"){
-      copy=newClip("video", c.el, c.url, c.duration, c.text);
-    } else {
-      copy=newClip("image", c.el, c.url, c.duration, c.text);
-    }
-    copy.textPos=c.textPos; copy.textColor=c.textColor; copy.textSize=c.textSize;
-    copy.anim=c.anim; copy.filter=c.filter; copy.maxDuration=c.maxDuration;
+    var copy=cloneClip(clips[selected]);
     clips.splice(selected+1,0,copy);
     selected++; refreshUI();
     setStatus("Scene ki copy ban gayi. Us ka text badal sakte hain.");
@@ -929,7 +1065,8 @@
     curTime=0;
     if(musicEl.src) musicEl.currentTime=0;
     if(voiceEl.src) voiceEl.currentTime=0;
-    clips.forEach(function(c){ if(c.type==="video"){ try{c.el.currentTime=0;}catch(e){} } });
+    previewStopAt=null;
+    clips.forEach(function(c){ if(c.type==="video"){ try{c.el.currentTime=c.trimStart||0;}catch(e){} } });
     playing=true;
     playBtn.textContent="❚❚";
     mediaRecorder.start(250);
