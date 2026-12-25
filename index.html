@@ -8,7 +8,7 @@
 <title>Simple Video Editor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Noto+Nastaliq+Urdu:wght@400;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#eef6f3; --panel:#ffffff; --panel2:#e3f0ea; --ink:#17352c; --muted:#5c776d;
@@ -164,6 +164,35 @@
   .status{margin-top:12px; font-weight:700; min-height:1.4em}
   .status.err{color:var(--danger)}
   .fine{color:var(--muted); font-size:13.5px; margin-top:12px}
+  .mini{color:var(--muted); font-size:13.5px; margin:6px 0 0}
+  .estimate{font-weight:800; font-size:15.5px; margin:12px 0 14px; background:var(--panel2); border-radius:14px; padding:12px 14px}
+  #qualitySeg button{display:flex; flex-direction:column; align-items:center; gap:1px; padding-top:8px; padding-bottom:8px}
+  #qualitySeg .qest{font-size:12.5px; font-weight:700; opacity:.85}
+  .tabs{display:flex; flex-wrap:wrap; gap:6px; margin:14px 0 8px}
+  .tab-btn{flex:1 1 40%; min-height:48px; border-radius:14px; border:1.5px solid var(--line); background:var(--chip); color:var(--ink); font-weight:800; font-size:15px; padding:10px 6px}
+  .tab-btn[aria-pressed="true"]{background:var(--brand); border-color:var(--brand); color:var(--brand-ink)}
+  #stickerSeg button{font-size:21px; padding:7px 13px}
+  #stickerSeg button[data-sticker=""]{font-size:14.5px}
+  .small-btn[aria-pressed="true"]{background:var(--brand); border-color:var(--brand); color:var(--brand-ink)}
+  .design-canvas{width:100%; height:auto; display:block; margin:0 auto; border-radius:16px; border:1.5px solid var(--line); touch-action:none; background:#000}
+  .bg-swatch{width:54px; height:42px; border-radius:12px; border:3px solid var(--line); padding:0}
+  .bg-swatch[aria-pressed="true"]{border-color:var(--accent); box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--accent)}
+  .row-btns .big-btn{flex:1 1 40%}
+  .voice-row{display:flex; gap:8px}
+  .voice-row input{flex:1; min-width:0}
+  .voice-btn{flex:none; min-width:58px; min-height:52px; border-radius:14px; border:1.5px solid var(--brand); background:var(--chip); color:var(--ink); font-size:22px; font-weight:800}
+  .voice-btn.listening{background:var(--danger); border-color:var(--danger); color:#fff}
+  .cam-preview{width:100%; max-height:420px; border-radius:16px; background:#000; display:block}
+  .link-row{display:flex; gap:8px; flex-wrap:wrap}
+  .link-row input{flex:1 1 220px; min-width:0; min-height:52px; border:1.5px solid var(--line); border-radius:14px; padding:12px 14px; background:var(--bg); color:var(--ink); font-size:15px}
+  .link-row .small-btn{flex:0 1 auto; padding-left:18px; padding-right:18px}
+  a.big-btn{text-decoration:none}
+  details.guide{border:1.5px solid var(--line); border-radius:16px; padding:14px 16px; margin-top:14px; background:var(--chip)}
+  details.guide summary{font-weight:800; font-size:16px; cursor:pointer; min-height:32px}
+  details.guide ol{margin:10px 0 4px; padding-left:22px}
+  details.guide li{margin:6px 0}
+  .warn{background:#fff3cd; color:#664d03; border-radius:14px; padding:12px 14px; font-weight:700; margin-top:12px}
+  @media (prefers-color-scheme: dark){ .warn{background:#3a2f0a; color:#ffe08a} }
   .hidden-input{display:none}
   [hidden]{display:none !important}
   @media (prefers-reduced-motion: reduce){ .progress>i{transition:none} }
@@ -172,7 +201,7 @@
 <body>
 <div class="wrap">
   <h1>3 steps mein video tayyar</h1>
-  <p class="sub">Tasveerein ya video clips chunein, jahan se chaahein kaatein, beech mein naya scene bhi shamil karein, phir ek button dabayein — video download ho jayegi.</p>
+  <p class="sub">Tasveerein ya video clips chunein, kaatein, 3D animation, sticker aur music lagayein, video ka size bhi kam kar sakte hain — phir ek button dabayein, video download ho jayegi.</p>
   <ol class="steps">
     <li><span class="n">1</span> Tasveer / Video</li>
     <li><span class="n">2</span> Text aur style</li>
@@ -216,86 +245,207 @@
       <!-- STEP 2 -->
       <section class="card" id="editCard" aria-labelledby="s2" hidden>
         <h2 id="s2"><span class="n">2</span> <span id="editTitle">Scene ka text aur style</span></h2>
-        <p class="hint">Upar kisi scene par click karein, phir yahan us ka text aur style badlein.</p>
+        <p class="hint">Upar kisi scene par click karein, phir neeche walay groups mein se jo badalna hai woh chunein. Ek waqt mein sirf ek group khulta hai.</p>
 
-        <div class="field">
-          <label for="clipText">Is scene par kya likha aaye?</label>
-          <input type="text" id="clipText" maxlength="90" placeholder="Masalan: Bandar ne kela khaya!">
+        <div class="tabs" role="group" aria-label="Editing ke hisse">
+          <button class="tab-btn" data-tab="text" aria-pressed="true">✏ Text / Sticker</button>
+          <button class="tab-btn" data-tab="motion" aria-pressed="false">✨ 3D / Harkat</button>
+          <button class="tab-btn" data-tab="color" aria-pressed="false">🎨 Rang</button>
+          <button class="tab-btn" data-tab="scene" aria-pressed="false">✂ Kaatna / Scene</button>
         </div>
 
-        <div class="field">
-          <span class="flabel">Text kahan ho?</span>
-          <div class="seg" id="posSeg" role="group" aria-label="Text ki jagah">
-            <button data-pos="top" aria-pressed="false">Upar</button>
-            <button data-pos="center" aria-pressed="false">Darmiyan</button>
-            <button data-pos="bottom" aria-pressed="true">Neeche</button>
-          </div>
-        </div>
-
-        <div class="field">
-          <span class="flabel">Text ka rang</span>
-          <div class="swatches" id="colorRow" role="group" aria-label="Text ka rang"></div>
-        </div>
-
-        <div class="field">
-          <span class="flabel">Text ka size</span>
-          <div class="seg" id="sizeSeg" role="group" aria-label="Text ka size">
-            <button data-size="0.055" aria-pressed="false">Chhota</button>
-            <button data-size="0.075" aria-pressed="true">Darmiyana</button>
-            <button data-size="0.098" aria-pressed="false">Bara</button>
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="durRange">Ye scene kitni dair chale? <span class="range-val" id="durVal"></span></label>
-          <input type="range" id="durRange" min="1" max="10" step="0.5" value="3">
-        </div>
-
-        <div class="trim-box" id="trimBox" hidden>
+        <!-- TEXT / STICKER -->
+        <div class="tab-panel" data-panel="text">
           <div class="field">
-            <span class="flabel">✂ Video kahan se kahan tak chale?</span>
-            <label for="trimStart">Shuru yahan se kaatein <span class="range-val" id="trimStartVal"></span></label>
-            <input type="range" id="trimStart" min="0" max="10" step="0.1" value="0">
-            <label for="trimEnd">Aakhir yahan par kaatein <span class="range-val" id="trimEndVal"></span></label>
-            <input type="range" id="trimEnd" min="0" max="10" step="0.1" value="10">
-            <div class="trim-times"><span id="trimLen"></span><span id="trimFull"></span></div>
+            <label for="clipText">Is scene par kya likha aaye? (mic dabaa kar bol kar bhi likh sakte hain)</label>
+            <div class="voice-row">
+              <input type="text" id="clipText" maxlength="90" placeholder="Masalan: Bandar ne kela khaya!">
+              <button class="voice-btn" data-voice-target="clipText" aria-label="Awaz se scene ka text likhein">🎤</button>
+            </div>
           </div>
-          <button class="ghost-btn" id="trimPreview" style="margin-top:0">▶ Kata hua hissa dekhein</button>
+          <div class="field">
+            <span class="flabel">Text kahan ho?</span>
+            <div class="seg" id="posSeg" role="group" aria-label="Text ki jagah">
+              <button data-pos="top" aria-pressed="false">Upar</button>
+              <button data-pos="center" aria-pressed="false">Darmiyan</button>
+              <button data-pos="bottom" aria-pressed="true">Neeche</button>
+            </div>
+          </div>
+          <div class="field">
+            <span class="flabel">Text ka rang</span>
+            <div class="swatches" id="colorRow" role="group" aria-label="Text ka rang"></div>
+          </div>
+          <div class="field">
+            <span class="flabel">Text ka size</span>
+            <div class="seg" id="sizeSeg" role="group" aria-label="Text ka size">
+              <button data-size="0.055" aria-pressed="false">Chhota</button>
+              <button data-size="0.075" aria-pressed="true">Darmiyana</button>
+              <button data-size="0.098" aria-pressed="false">Bara</button>
+            </div>
+          </div>
+          <div class="field">
+            <span class="flabel">Text ka font</span>
+            <div class="seg" id="fontSeg" role="group" aria-label="Video text font">
+              <button data-font="baloo" aria-pressed="true" aria-label="Video text font Aam">Aam font</button>
+              <button data-font="urdu" aria-pressed="false" aria-label="Video text font Noto Urdu (Nastaleeq)">Noto Urdu (Nastaleeq)</button>
+            </div>
+            <p class="mini">Urdu mein likhne ke liye mobile keyboard Urdu par kar lein. Urdu text dayein se bayein khud sahi nazar aayega.</p>
+          </div>
+          <div class="field">
+            <span class="flabel">Text ka andaaz</span>
+            <div class="seg" id="text3dSeg" role="group" aria-label="Text ka andaaz">
+              <button data-text3d="0" aria-pressed="true">Aam text</button>
+              <button data-text3d="1" aria-pressed="false">3D ubhra text</button>
+            </div>
+          </div>
+          <div class="field">
+            <span class="flabel">Sticker lagayein</span>
+            <div class="seg" id="stickerSeg" role="group" aria-label="Sticker">
+              <button data-sticker="" aria-pressed="true">Koi nahi</button>
+              <button data-sticker="⭐" aria-pressed="false" aria-label="Sitara sticker">⭐</button>
+              <button data-sticker="❤️" aria-pressed="false" aria-label="Dil sticker">❤️</button>
+              <button data-sticker="🔥" aria-pressed="false" aria-label="Aag sticker">🔥</button>
+              <button data-sticker="👍" aria-pressed="false" aria-label="Like sticker">👍</button>
+              <button data-sticker="🎉" aria-pressed="false" aria-label="Jashan sticker">🎉</button>
+              <button data-sticker="😂" aria-pressed="false" aria-label="Hansi sticker">😂</button>
+              <button data-sticker="🐒" aria-pressed="false" aria-label="Bandar sticker">🐒</button>
+              <button data-sticker="🐱" aria-pressed="false" aria-label="Billi sticker">🐱</button>
+              <button data-sticker="🍌" aria-pressed="false" aria-label="Kela sticker">🍌</button>
+              <button data-sticker="🎈" aria-pressed="false" aria-label="Ghubbara sticker">🎈</button>
+            </div>
+          </div>
+          <div class="field">
+            <span class="flabel">Sticker kahan ho?</span>
+            <div class="seg" id="stickerPosSeg" role="group" aria-label="Sticker ki jagah">
+              <button data-stickerPos="tr" aria-pressed="true">Upar dayein</button>
+              <button data-stickerPos="tl" aria-pressed="false">Upar bayein</button>
+              <button data-stickerPos="br" aria-pressed="false">Neeche dayein</button>
+              <button data-stickerPos="bl" aria-pressed="false">Neeche bayein</button>
+              <button data-stickerPos="center" aria-pressed="false">Darmiyan</button>
+            </div>
+          </div>
+          <div class="field">
+            <span class="flabel">Sticker ka size</span>
+            <div class="seg" id="stickerSizeSeg" role="group" aria-label="Sticker ka size">
+              <button data-stickerSize="0.11" aria-pressed="false">Chhota</button>
+              <button data-stickerSize="0.16" aria-pressed="true">Darmiyana</button>
+              <button data-stickerSize="0.22" aria-pressed="false">Bara</button>
+            </div>
+          </div>
         </div>
 
-        <div class="field">
-          <span class="flabel">Tasveer ki harkat (animation)</span>
-          <div class="seg" id="animSeg" role="group" aria-label="Animation">
-            <button data-anim="zoomIn" aria-pressed="true">Zoom in</button>
-            <button data-anim="zoomOut" aria-pressed="false">Zoom out</button>
-            <button data-anim="panLeft" aria-pressed="false">Bayein</button>
-            <button data-anim="panRight" aria-pressed="false">Dayein</button>
-            <button data-anim="none" aria-pressed="false">Ruki hui</button>
+        <!-- 3D / HARKAT -->
+        <div class="tab-panel" data-panel="motion" hidden>
+          <div class="field">
+            <span class="flabel">Tasveer ki harkat (animation)</span>
+            <div class="seg" id="animSeg" role="group" aria-label="Animation">
+              <button data-anim="zoomIn" aria-pressed="true">Zoom in</button>
+              <button data-anim="zoomOut" aria-pressed="false">Zoom out</button>
+              <button data-anim="panLeft" aria-pressed="false">Bayein</button>
+              <button data-anim="panRight" aria-pressed="false">Dayein</button>
+              <button data-anim="none" aria-pressed="false">Ruki hui</button>
+            </div>
+          </div>
+          <div class="field">
+            <span class="flabel">✨ 3D animation</span>
+            <div class="seg" id="effect3dSeg" role="group" aria-label="3D animation">
+              <button data-effect3d="none" aria-pressed="true">Koi nahi</button>
+              <button data-effect3d="zoomIn3d" aria-pressed="false">3D Zoom andar</button>
+              <button data-effect3d="zoomOut3d" aria-pressed="false">3D Zoom bahar</button>
+              <button data-effect3d="rotate3d" aria-pressed="false">3D Ghoomna</button>
+              <button data-effect3d="tilt3d" aria-pressed="false">3D Jhukna</button>
+              <button data-effect3d="flip3d" aria-pressed="false">3D Palatna</button>
+            </div>
+            <p class="mini">3D chunein to ye scene ubhra hua, ghoomta hua nazar aayega. Chunte hi preview mein chal kar nazar aa jayega.</p>
+          </div>
+          <div class="field">
+            <span class="flabel">Agla scene kaisay aaye? (transition)</span>
+            <div class="seg" id="transSeg" role="group" aria-label="Scene transition">
+              <button data-trans="fade" aria-pressed="true">Aam fade</button>
+              <button data-trans="slide" aria-pressed="false">Slide</button>
+              <button data-trans="zoom" aria-pressed="false">Zoom</button>
+              <button data-trans="flip3d" aria-pressed="false">3D palat kar</button>
+            </div>
+          </div>
+          <div class="field">
+            <span class="flabel">Scene ki speed</span>
+            <div class="seg" id="speedSeg" role="group" aria-label="Scene ki speed">
+              <button data-speed="0.5" aria-pressed="false">Slow 0.5x</button>
+              <button data-speed="0.75" aria-pressed="false">Halka slow</button>
+              <button data-speed="1" aria-pressed="true">Normal 1x</button>
+              <button data-speed="1.5" aria-pressed="false">Tez 1.5x</button>
+              <button data-speed="2" aria-pressed="false">Bohat tez 2x</button>
+            </div>
+            <p class="mini">Video clip slow motion ya tez chalega. Tasveer par tez speed se scene jaldi khatam hoga, slow se dair tak rahega.</p>
           </div>
         </div>
 
-        <div class="field">
-          <span class="flabel">Rang / filter</span>
-          <div class="seg" id="filterSeg" role="group" aria-label="Filter">
-            <button data-filter="none" aria-pressed="true">Normal</button>
-            <button data-filter="bright" aria-pressed="false">Roshan</button>
-            <button data-filter="vivid" aria-pressed="false">Chamkila</button>
-            <button data-filter="warm" aria-pressed="false">Garam</button>
-            <button data-filter="cool" aria-pressed="false">Thanda</button>
-            <button data-filter="bw" aria-pressed="false">Black &amp; White</button>
+        <!-- RANG -->
+        <div class="tab-panel" data-panel="color" hidden>
+          <div class="field">
+            <span class="flabel">Rang / filter</span>
+            <div class="seg" id="filterSeg" role="group" aria-label="Filter">
+              <button data-filter="none" aria-pressed="true">Normal</button>
+              <button data-filter="bright" aria-pressed="false">Roshan</button>
+              <button data-filter="vivid" aria-pressed="false">Chamkila</button>
+              <button data-filter="warm" aria-pressed="false">Garam</button>
+              <button data-filter="cool" aria-pressed="false">Thanda</button>
+              <button data-filter="vintage" aria-pressed="false">Purana andaaz</button>
+              <button data-filter="pink" aria-pressed="false">Gulabi</button>
+              <button data-filter="bw" aria-pressed="false">Black &amp; White</button>
+            </div>
           </div>
+          <div class="field">
+            <label for="brightRange">Roshni (brightness) <span class="range-val" id="brightVal">100%</span></label>
+            <input type="range" id="brightRange" min="50" max="150" step="5" value="100">
+          </div>
+          <div class="field">
+            <label for="contrastRange">Saaf aur gehra (contrast) <span class="range-val" id="contrastVal">100%</span></label>
+            <input type="range" id="contrastRange" min="50" max="150" step="5" value="100">
+          </div>
+          <div class="field">
+            <label for="satRange">Rang ki tezzi <span class="range-val" id="satVal">100%</span></label>
+            <input type="range" id="satRange" min="0" max="200" step="5" value="100">
+          </div>
+          <button class="ghost-btn" id="colorReset">Rang wapas normal karein</button>
         </div>
 
-        <div class="row-btns">
-          <button class="small-btn" id="splitBtn">✂ Beech se kaatein</button>
-          <button class="small-btn" id="insertBtn">＋ Is ke baad naya scene</button>
-        </div>
-        <p class="hint" style="margin-top:8px">Beech se kaatne ke liye pehle preview ko us jagah par rokein jahan se kaatna hai, phir button dabayein. Agar preview kahin aur hai to scene darmiyan se kat jayega.</p>
-        <div class="row-btns">
-          <button class="small-btn" id="moveLeft">◀ Pehle</button>
-          <button class="small-btn" id="moveRight">Baad mein ▶</button>
-          <button class="small-btn" id="dupBtn">Copy banayein</button>
-          <button class="small-btn danger" id="delBtn">Scene hatayein</button>
+        <!-- KAATNA / SCENE -->
+        <div class="tab-panel" data-panel="scene" hidden>
+          <div class="field">
+            <label for="durRange">Ye scene kitni dair chale? <span class="range-val" id="durVal"></span></label>
+            <input type="range" id="durRange" min="1" max="10" step="0.5" value="3">
+          </div>
+          <div class="trim-box" id="trimBox" hidden>
+            <div class="field">
+              <span class="flabel">✂ Video kahan se kahan tak chale?</span>
+              <label for="trimStart">Shuru yahan se kaatein <span class="range-val" id="trimStartVal"></span></label>
+              <input type="range" id="trimStart" min="0" max="10" step="0.1" value="0">
+              <label for="trimEnd">Aakhir yahan par kaatein <span class="range-val" id="trimEndVal"></span></label>
+              <input type="range" id="trimEnd" min="0" max="10" step="0.1" value="10">
+              <div class="trim-times"><span id="trimLen"></span><span id="trimFull"></span></div>
+            </div>
+            <button class="ghost-btn" id="trimPreview" style="margin-top:0">▶ Kata hua hissa dekhein</button>
+          </div>
+          <div class="field">
+            <span class="flabel">Tasveer ghumayein / ulta karein</span>
+            <div class="row-btns" style="margin-top:0">
+              <button class="small-btn" id="rotateBtn">↻ Ghumayein (0°)</button>
+              <button class="small-btn" id="flipHBtn" aria-pressed="false">⇋ Dayein-bayein ulta</button>
+              <button class="small-btn" id="flipVBtn" aria-pressed="false">⇵ Upar-neeche ulta</button>
+            </div>
+          </div>
+          <div class="row-btns">
+            <button class="small-btn" id="splitBtn">✂ Beech se kaatein</button>
+            <button class="small-btn" id="insertBtn">＋ Is ke baad naya scene</button>
+          </div>
+          <p class="hint" style="margin-top:8px">Beech se kaatne ke liye pehle preview ko us jagah par rokein jahan se kaatna hai, phir button dabayein. Agar preview kahin aur hai to scene darmiyan se kat jayega.</p>
+          <div class="row-btns">
+            <button class="small-btn" id="moveLeft">◀ Pehle</button>
+            <button class="small-btn" id="moveRight">Baad mein ▶</button>
+            <button class="small-btn" id="dupBtn">Copy banayein</button>
+            <button class="small-btn danger" id="delBtn">Scene hatayein</button>
+          </div>
         </div>
       </section>
 
@@ -313,6 +463,15 @@
           <label for="volRange">Music ki awaz <span class="range-val" id="volVal">70%</span></label>
           <input type="range" id="volRange" min="0" max="100" step="5" value="70">
         </div>
+        <div class="field">
+          <span class="flabel">Music shuru / aakhir mein halka ho? (fade)</span>
+          <div class="seg" id="musicFadeSeg" role="group" aria-label="Music fade">
+            <button data-fade="none" aria-pressed="true">Koi nahi</button>
+            <button data-fade="in" aria-pressed="false">Shuru mein halka</button>
+            <button data-fade="out" aria-pressed="false">Aakhir mein halka</button>
+            <button data-fade="both" aria-pressed="false">Dono taraf</button>
+          </div>
+        </div>
         <button class="ghost-btn" id="recBtn">● Apni awaz record karein</button>
         <div class="audio-line" id="voiceLine" hidden>
           <span class="name" id="voiceName">Aap ki awaz lag gayi hai</span>
@@ -320,10 +479,46 @@
         </div>
       </section>
 
+      <!-- CHANNEL NAAM / LOGO -->
+      <section class="card" aria-labelledby="sChannel">
+        <h2 id="sChannel"><span class="n">★</span> Channel ka naam / logo</h2>
+        <p class="hint">Naam likhein to har scene par chhota sa nazar aayega, jaisay baray channels par hota hai. Logo ki tasveer bhi laga sakte hain. Dono optional hain.</p>
+        <div class="field" style="margin-top:0">
+          <label for="channelName">Channel ka naam</label>
+          <input type="text" id="channelName" maxlength="40" placeholder="Masalan: Funny Bandar Billi" aria-label="Channel ka naam">
+        </div>
+        <div class="field">
+          <span class="flabel">Naam / logo kahan ho?</span>
+          <div class="seg" id="channelPosSeg" role="group" aria-label="Channel naam ki jagah">
+            <button data-cpos="tr" aria-pressed="true">Upar dayein</button>
+            <button data-cpos="tl" aria-pressed="false">Upar bayein</button>
+            <button data-cpos="br" aria-pressed="false">Neeche dayein</button>
+            <button data-cpos="bl" aria-pressed="false">Neeche bayein</button>
+          </div>
+        </div>
+        <button class="ghost-btn" id="logoBtn">★ Logo ki tasveer chunein</button>
+        <input class="hidden-input" type="file" id="logoInput" accept="image/*" aria-label="Logo ki tasveer chunein">
+        <div class="audio-line" id="logoLine" hidden>
+          <span class="name" id="logoName"></span>
+          <button id="logoRemove">Hatayein</button>
+        </div>
+      </section>
+
       <!-- STEP 3 -->
       <section class="card" aria-labelledby="s3">
         <h2 id="s3"><span class="n">3</span> Video banayein</h2>
         <p class="hint">Button dabayein, video banti jayegi aur phir download ka button aa jayega. Video jitni lambi hogi, banne mein utna hi waqt lagega.</p>
+        <div class="field" style="margin-top:0">
+          <span class="flabel">Video ka size (MB) kitna ho?</span>
+          <div class="seg" id="qualitySeg" role="group" aria-label="Video quality aur size">
+            <button data-quality="small" aria-pressed="false">Chhota size — WhatsApp ke liye<span class="qest"></span></button>
+            <button data-quality="hd" aria-pressed="true">HD 720p<span class="qest"></span></button>
+            <button data-quality="fullhd" aria-pressed="false">Full HD 1080p — sab se saaf<span class="qest"></span></button>
+          </div>
+          <p class="mini">Chhota size jaldi upload hota hai aur mobile ki jagah bhi kam leta hai. HD YouTube ke liye acha hai, Full HD sab se saaf hai lekin size bara hoga.</p>
+          <p class="mini"><b>Note:</b> Video asal tasveer ya clip se zyada saaf nahi ban sakti. Agar asal clip dhundla hai to Full HD par bhi dhundla hi rahega, sirf size bara ho jayega.</p>
+        </div>
+        <p class="estimate" id="sizeEstimate" aria-live="polite"></p>
         <button class="big-btn accent" id="exportBtn" disabled>⬇ Video banayein aur download karein</button>
         <div class="progress" id="exportProg"><i></i></div>
         <p class="status" id="status" aria-live="polite"></p>
@@ -332,6 +527,193 @@
           <a class="download" id="downloadLink" href="#" download="meri-video.webm">⬇ Video download karein</a>
           <p class="fine" id="resultInfo"></p>
         </div>
+      </section>
+
+      <!-- DESIGN BANAYEIN -->
+      <section class="card" aria-labelledby="sDesign">
+        <h2 id="sDesign"><span class="n">🎨</span> Design banayein — Thumbnail / Poster</h2>
+        <p class="hint">Video ki thumbnail, Shorts cover ya poster banayein. Namuna (template) chunein ya apna design banayein, phir PNG ya JPG download kar lein. Shape aur sticker ko ungli se ghaseet kar jagah badal sakte hain.</p>
+
+        <canvas class="design-canvas" id="designCanvas" width="1280" height="720" aria-label="Design preview"></canvas>
+
+        <div class="field">
+          <span class="flabel">Tayyar namune (templates) — tap karein, phir apna text likhein</span>
+          <div class="seg" id="templateSeg" role="group" aria-label="Design templates">
+            <button data-template="cartoon">🐒 Cartoon thumbnail</button>
+            <button data-template="sale">🏷 Sale poster</button>
+            <button data-template="quote">💬 Quote design</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="flabel">Design ka size</span>
+          <div class="seg" id="dSizeSeg" role="group" aria-label="Design size">
+            <button data-dsize="thumb" aria-pressed="true">YouTube thumbnail 1280×720</button>
+            <button data-dsize="shorts" aria-pressed="false">Shorts cover 1080×1920</button>
+            <button data-dsize="square" aria-pressed="false">Square post 1080×1080</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="flabel">Peeche ka rang (background)</span>
+          <div class="swatches" id="dBgRow" role="group" aria-label="Background rang"></div>
+        </div>
+        <button class="ghost-btn" id="dPhotoBtn" style="margin-top:0">🖼 Apni tasveer peeche lagayein</button>
+        <input class="hidden-input" type="file" id="dPhotoInput" accept="image/*" aria-label="Background tasveer chunein">
+        <div class="audio-line" id="dPhotoLine" hidden>
+          <span class="name" id="dPhotoName"></span>
+          <button id="dPhotoRemove">Hatayein</button>
+        </div>
+        <div class="field" id="dOverlayField" hidden>
+          <label for="dOverlay">Tasveer kitni andheri ho? <span class="range-val" id="dOverlayVal">35%</span></label>
+          <input type="range" id="dOverlay" min="0" max="75" step="5" value="35">
+        </div>
+
+        <div class="field">
+          <label for="dTitle">Bara title likhein (mic se bol kar bhi)</label>
+          <div class="voice-row">
+            <input type="text" id="dTitle" maxlength="70" placeholder="Masalan: Bandar Billi ki Kahani!">
+            <button class="voice-btn" data-voice-target="dTitle" aria-label="Awaz se design title likhein">🎤</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="dSub">Chhoti line (subtitle)</label>
+          <div class="voice-row">
+            <input type="text" id="dSub" maxlength="70" placeholder="Masalan: Nayi video aa gayi!">
+            <button class="voice-btn" data-voice-target="dSub" aria-label="Awaz se design subtitle likhein">🎤</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="flabel">Title ka rang</span>
+          <div class="swatches" id="dColorRow" role="group" aria-label="Title ka rang"></div>
+        </div>
+        <div class="field">
+          <label for="dTitleSize">Title ka size <span class="range-val" id="dTitleSizeVal"></span></label>
+          <input type="range" id="dTitleSize" min="6" max="18" step="0.5" value="11">
+        </div>
+        <div class="field">
+          <span class="flabel">Title ka font</span>
+          <div class="seg" id="dFontSeg" role="group" aria-label="Design font">
+            <button data-dfont="baloo" aria-pressed="true" aria-label="Design font Aam">Aam font</button>
+            <button data-dfont="urdu" aria-pressed="false" aria-label="Design font Noto Urdu (Nastaleeq)">Noto Urdu (Nastaleeq)</button>
+          </div>
+          <p class="mini">Urdu title ke liye Noto Urdu chunein, text dayein se bayein sahi nazar aayega.</p>
+        </div>
+        <div class="field">
+          <span class="flabel">Title ka style</span>
+          <div class="seg" role="group" aria-label="Title style">
+            <button class="chip" id="dBold" aria-pressed="true">Mota (bold)</button>
+            <button class="chip" id="dOutline" aria-pressed="true">Kinara (outline)</button>
+            <button class="chip" id="dShadow" aria-pressed="true">Saaya (shadow)</button>
+            <button class="chip" id="dFrame" aria-pressed="false">Design ke gird kinara</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="flabel">Title kahan ho?</span>
+          <div class="seg" id="dPosSeg" role="group" aria-label="Title ki jagah">
+            <button data-dpos="top" aria-pressed="false">Upar</button>
+            <button data-dpos="center" aria-pressed="true">Darmiyan</button>
+            <button data-dpos="bottom" aria-pressed="false">Neeche</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="flabel">Shape lagayein</span>
+          <div class="seg" id="dShapeSeg" role="group" aria-label="Shapes">
+            <button data-shape="circle">● Gol</button>
+            <button data-shape="square">■ Chakor</button>
+            <button data-shape="arrow">➜ Teer</button>
+            <button data-shape="heart">♥ Dil</button>
+            <button data-shape="star">★ Sitara</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="flabel">Shape ka rang</span>
+          <div class="swatches" id="dShapeColorRow" role="group" aria-label="Shape ka rang"></div>
+        </div>
+        <div class="field">
+          <span class="flabel">Sticker lagayein</span>
+          <div class="seg" id="dStickerSeg" role="group" aria-label="Design sticker">
+            <button data-dsticker="⭐" aria-label="Sitara sticker">⭐</button>
+            <button data-dsticker="❤️" aria-label="Dil sticker">❤️</button>
+            <button data-dsticker="🔥" aria-label="Aag sticker">🔥</button>
+            <button data-dsticker="👍" aria-label="Like sticker">👍</button>
+            <button data-dsticker="🎉" aria-label="Jashan sticker">🎉</button>
+            <button data-dsticker="😂" aria-label="Hansi sticker">😂</button>
+            <button data-dsticker="🐒" aria-label="Bandar sticker">🐒</button>
+            <button data-dsticker="🐱" aria-pressed="false" aria-label="Billi sticker">🐱</button>
+            <button data-dsticker="🍌" aria-label="Kela sticker">🍌</button>
+            <button data-dsticker="🎈" aria-label="Ghubbara sticker">🎈</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="dElSize">Chuni hui shape/sticker ka size <span class="range-val" id="dElSizeVal"></span></label>
+          <input type="range" id="dElSize" min="4" max="45" step="1" value="16">
+          <p class="mini">Pehle design mein shape ya sticker par tap kar ke chunein, phir size badlein ya ghaseet kar jagah badlein.</p>
+        </div>
+        <button class="ghost-btn" id="dElDelete" style="margin-top:0">Chuni hui shape/sticker hatayein</button>
+
+        <div class="row-btns">
+          <button class="big-btn" id="dPng">⬇ PNG download</button>
+          <button class="big-btn accent" id="dJpg">⬇ JPG download</button>
+        </div>
+        <p class="status" id="dStatus" aria-live="polite"></p>
+      </section>
+
+      <!-- AWAZ / CAMERA / LIVE MEETING -->
+      <section class="card" aria-labelledby="sLive">
+        <h2 id="sLive"><span class="n">🎤</span> Awaz, camera aur live meeting</h2>
+
+        <div class="field" style="margin-top:6px">
+          <span class="flabel">Awaz se text likhna (voice typing)</span>
+          <p class="mini" style="margin:0 0 8px">Scene ke text aur design ke title ke sath 🎤 wala button hai. Woh dabayein, bolein, text khud likha jayega. Ye sahulat Chrome browser mein chalti hai aur is ke liye internet chahiye.</p>
+          <div class="seg" id="voiceLangSeg" role="group" aria-label="Awaz ki zuban">
+            <button data-vlang="ur-PK" aria-pressed="true">Urdu (اردو)</button>
+            <button data-vlang="en-US" aria-pressed="false">English</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="flabel">Camera se direct video banayein</span>
+          <p class="mini" style="margin:0 0 8px">Camera khol kar yahin video record karein, woh clip seedha upar scenes mein shamil ho jayega.</p>
+          <video class="cam-preview" id="camPreview" autoplay muted playsinline hidden></video>
+          <div class="row-btns">
+            <button class="small-btn" id="camOpenBtn">📷 Camera kholein</button>
+            <button class="small-btn" id="camSwitchBtn" disabled>🔄 Camera badlein</button>
+            <button class="small-btn" id="camCloseBtn" disabled>Camera band karein</button>
+          </div>
+          <button class="big-btn accent" id="camRecBtn" disabled style="margin-top:10px">● Record shuru karein</button>
+        </div>
+
+        <div class="field">
+          <span class="flabel">Live class / meeting (Zoom ki tarah, bilkul muft)</span>
+          <p class="mini" style="margin:0 0 8px">Ye muft <b>Jitsi Meet</b> service hai, account nahi chahiye. Neeche wala link WhatsApp par bhej dein, jis ke paas link hoga woh camera aur mic ke sath meeting mein shamil ho sakega. Link sirf apne logon ko bhejein.</p>
+          <div class="link-row">
+            <input type="text" id="meetLink" readonly aria-label="Meeting ka link">
+            <button class="small-btn" id="meetCopyBtn">Link copy karein</button>
+            <button class="small-btn" id="meetNewBtn">Naya link banayein</button>
+          </div>
+          <div class="row-btns">
+            <a class="big-btn" id="meetJoinBtn" href="#" target="_blank" rel="noopener">▶ Meeting shuru karein</a>
+            <a class="big-btn accent" id="meetWaBtn" href="#" target="_blank" rel="noopener">WhatsApp par link bhejein</a>
+          </div>
+        </div>
+
+        <details class="guide">
+          <summary>📺 YouTube par live kaise karein? (rehnumai)</summary>
+          <p class="mini">Is editor se seedha YouTube live nahi hota. Live YouTube app se hota hai, tareeqa ye hai:</p>
+          <ol>
+            <li>Mobile mein <b>YouTube app</b> kholein aur apne channel walay account se login hon.</li>
+            <li>Neeche darmiyan mein <b>+</b> walay button par tap karein.</li>
+            <li><b>Go live</b> chunein. Pehli dafa ijazat (permission) mangay to camera aur mic allow kar dein.</li>
+            <li>Live ka <b>title</b> likhein, chahein to thumbnail bhi lagayein — thumbnail upar walay Design hisse se bana sakte hain.</li>
+            <li><b>Go live</b> dabayein, aap live ho jayenge. Khatam karne ke liye <b>End / Finish</b> dabayein.</li>
+          </ol>
+          <p class="mini">Note: Mobile se live ke liye aam tor par channel par kam az kam <b>50 subscribers</b> chahiye hote hain. Agar Go live ka option na aaye to pehle subscribers barhayein, ya computer se YouTube Studio mein ja kar live karein.</p>
+          <p class="warn">⚠ Khabardar: Apni <b>stream key</b> kisi ko na dein, na screenshot mein dikhayein. Jis ke paas stream key ho, woh aap ke channel par live kar sakta hai.</p>
+        </details>
+
+        <p class="status" id="liveStatus" aria-live="polite"></p>
       </section>
     </div>
   </div>
@@ -352,15 +734,25 @@
     vivid:"saturate(1.65) contrast(1.12)",
     warm:"sepia(0.35) saturate(1.25) brightness(1.05)",
     cool:"hue-rotate(18deg) saturate(1.1) brightness(1.03)",
+    vintage:"sepia(0.65) contrast(0.95) brightness(1.02) saturate(0.8)",
+    pink:"hue-rotate(-18deg) saturate(1.35) brightness(1.06)",
     bw:"grayscale(1) contrast(1.08)"
   };
   var COLORS = ["#ffffff","#ffd93d","#ff8a3d","#ff5a5a","#4ade80","#38bdf8","#111111"];
+  var QUALITY = {
+    small:  { v:900000,  a:64000,  dims:{ shorts:[360,640],   wide:[640,360],   square:[480,480]   } },
+    hd:     { v:4500000, a:96000,  dims:{ shorts:[720,1280],  wide:[1280,720],  square:[720,720]   } },
+    fullhd: { v:9000000, a:128000, dims:{ shorts:[1080,1920], wide:[1920,1080], square:[1080,1080] } }
+  };
 
   var clips = [];
   var selected = -1;
   var playing = false, exporting = false;
   var curTime = 0, lastStamp = null;
   var insertAt = null, previewStopAt = null;
+  var quality = "hd", currentFormat = "shorts";
+  var musicFade = "none";
+  var channelName = "", channelPos = "tr", logoImg = null;
   var idSeq = 1;
 
   var $ = function(id){ return document.getElementById(id); };
@@ -398,24 +790,245 @@
     ctx.fillText("Pehle tasveer add karein", W/2, H*0.46 + W*0.21);
   }
 
-  function drawClip(clip, prog, alpha){
-    var W=canvas.width, H=canvas.height;
+  function filterString(clip){
+    var base=FILTERS[clip.filter]||"none", adj="";
+    if(clip.bright!==100) adj+=" brightness("+(clip.bright/100)+")";
+    if(clip.contrast!==100) adj+=" contrast("+(clip.contrast/100)+")";
+    if(clip.sat!==100) adj+=" saturate("+(clip.sat/100)+")";
+    if(base==="none") return adj.trim()||"none";
+    return base+adj;
+  }
+  function drawClipInto(g, clip, prog, W, H, alpha){
     var src = clip.el;
     var sw = clip.type==="video" ? src.videoWidth : src.naturalWidth;
     var sh = clip.type==="video" ? src.videoHeight : src.naturalHeight;
     if(!sw || !sh) return;
     if(clip.type==="video" && src.readyState < 2) return;
-    var scale = Math.max(W/sw, H/sh);
+    var rot = clip.rotate||0;
+    var TW = (rot%180!==0) ? H : W, TH = (rot%180!==0) ? W : H;
+    var scale = Math.max(TW/sw, TH/sh);
     var zoom = 1, ox = 0;
     if(clip.anim==="zoomIn")  zoom = 1 + 0.16*prog;
     if(clip.anim==="zoomOut") zoom = 1.16 - 0.16*prog;
-    if(clip.anim==="panLeft"){ zoom=1.14; ox = (0.5-prog)*W*0.09; }
-    if(clip.anim==="panRight"){ zoom=1.14; ox = (prog-0.5)*W*0.09; }
+    if(clip.anim==="panLeft"){ zoom=1.14; ox = (0.5-prog)*TW*0.09; }
+    if(clip.anim==="panRight"){ zoom=1.14; ox = (prog-0.5)*TW*0.09; }
     var dw = sw*scale*zoom, dh = sh*scale*zoom;
+    g.save();
+    g.globalAlpha = alpha;
+    g.filter = filterString(clip);
+    g.translate(W/2, H/2);
+    if(rot) g.rotate(rot*Math.PI/180);
+    if(clip.flipH || clip.flipV) g.scale(clip.flipH?-1:1, clip.flipV?-1:1);
+    g.drawImage(src, -dw/2+ox, -dh/2, dw, dh);
+    g.restore();
+  }
+  function drawClip(clip, prog, alpha){
+    drawClipInto(ctx, clip, prog, canvas.width, canvas.height, alpha);
+  }
+
+  /* ----- 3D effects: scene ko perspective slices mein kaat kar ghumaya jata hai ----- */
+  var offA=document.createElement("canvas"), offB=document.createElement("canvas");
+  var offC=document.createElement("canvas"), offD=document.createElement("canvas");
+  function easeInOut(t){ t=Math.max(0,Math.min(1,t)); return t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2; }
+  function easeOutBack(t){ t=Math.max(0,Math.min(1,t)); var c=1.70158; return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2); }
+  function renderClipCanvas(clip, prog, target){
+    target.width=canvas.width; target.height=canvas.height;
+    var g=target.getContext("2d");
+    g.filter="none"; g.globalAlpha=1;
+    g.fillStyle="#000"; g.fillRect(0,0,target.width,target.height);
+    drawClipInto(g, clip, prog, target.width, target.height, 1);
+    return target;
+  }
+  function sliceVertical(src, g, rotYdeg, zoom, offsetX, alpha){
+    var W=canvas.width, H=canvas.height;
+    var th=rotYdeg*Math.PI/180, cos=Math.cos(th), sin=Math.sin(th);
+    var f=W*1.35, N=40, halfW=W*zoom/2;
+    function proj(x){ var z=x*sin; var s=f/Math.max(60,f-z); return {x:W/2+offsetX+x*cos*s, s:s, z:z}; }
+    g.save(); g.globalAlpha=alpha;
+    for(var i=0;i<N;i++){
+      var x0=-halfW+(2*halfW)*i/N, x1=-halfW+(2*halfW)*(i+1)/N;
+      var p0=proj(x0), p1=proj(x1), pm=proj((x0+x1)/2);
+      var dw=p1.x-p0.x; if(dw<=0) continue;
+      var dh=H*zoom*pm.s, dy=(H-dh)/2;
+      g.drawImage(src, src.width*i/N, 0, src.width/N, src.height, p0.x, dy, dw+0.7, dh);
+      var shade=Math.min(0.62, Math.max(0,(1-cos)*0.55) + Math.max(0,-pm.z/(W*0.5))*0.16);
+      if(shade>0.01){ g.fillStyle="rgba(0,0,0,"+shade.toFixed(3)+")"; g.fillRect(p0.x,dy,dw+0.7,dh); }
+      var glow=Math.max(0,pm.z/(W*0.5))*0.10;
+      if(glow>0.01){ g.fillStyle="rgba(255,255,255,"+glow.toFixed(3)+")"; g.fillRect(p0.x,dy,dw+0.7,dh); }
+    }
+    g.restore();
+  }
+  function sliceHorizontal(src, g, rotXdeg, alpha){
+    var W=canvas.width, H=canvas.height;
+    var th=rotXdeg*Math.PI/180, cos=Math.cos(th), sin=Math.sin(th);
+    var f=H*1.1, N=40, halfH=H/2;
+    function proj(y){ var z=-y*sin; var s=f/Math.max(60,f-z); return {y:H/2+y*cos*s, s:s, z:z}; }
+    g.save(); g.globalAlpha=alpha;
+    for(var i=0;i<N;i++){
+      var y0=-halfH+H*i/N, y1=-halfH+H*(i+1)/N;
+      var p0=proj(y0), p1=proj(y1), pm=proj((y0+y1)/2);
+      var dh=p1.y-p0.y; if(dh<=0) continue;
+      var dw=W*pm.s, dx=(W-dw)/2;
+      g.drawImage(src, 0, src.height*i/N, src.width, src.height/N, dx, p0.y, dw, dh+0.7);
+      var shade=Math.min(0.62, Math.max(0,(1-cos)*0.55) + Math.max(0,-pm.z/(H*0.5))*0.16);
+      if(shade>0.01){ g.fillStyle="rgba(0,0,0,"+shade.toFixed(3)+")"; g.fillRect(dx,p0.y,dw,dh+0.7); }
+      var glow=Math.max(0,pm.z/(H*0.5))*0.10;
+      if(glow>0.01){ g.fillStyle="rgba(255,255,255,"+glow.toFixed(3)+")"; g.fillRect(dx,p0.y,dw,dh+0.7); }
+    }
+    g.restore();
+  }
+  function drawPanel(src, rotY, rotX, zoom, offsetX, alpha){
+    if(Math.abs(rotX)>0.6){
+      offB.width=canvas.width; offB.height=canvas.height;
+      var g=offB.getContext("2d");
+      g.clearRect(0,0,offB.width,offB.height);
+      sliceVertical(src, g, rotY, zoom, offsetX, 1);
+      sliceHorizontal(offB, ctx, rotX, alpha);
+    } else {
+      sliceVertical(src, ctx, rotY, zoom, offsetX, alpha);
+    }
+  }
+  function draw3dClip(clip, prog, alpha){
+    var p=Math.max(0,Math.min(1,prog)), rotY=0, rotX=0, zoom=0.95, e;
+    switch(clip.effect3d){
+      case "zoomIn3d":  e=easeInOut(p); zoom=0.66+0.34*e; rotY=-24*(1-e); rotX=10*(1-e); break;
+      case "zoomOut3d": e=easeInOut(p); zoom=1.30-0.30*e; rotY=22*(1-e);  rotX=-9*(1-e); break;
+      case "rotate3d":  rotY=Math.sin(p*Math.PI*2)*30; rotX=Math.sin(p*Math.PI*2+1.1)*6; break;
+      case "tilt3d":    rotX=Math.sin(p*Math.PI*2)*18; rotY=Math.cos(p*Math.PI*2)*15; break;
+      case "flip3d":    rotY=Math.sin(p*Math.PI*2)*76; break;
+      default: drawClip(clip, prog, alpha); return;
+    }
+    /* peeche wohi scene andhera kar ke, taake 3D panel ubhra hua lage */
+    drawClip(clip, prog, alpha);
+    ctx.save(); ctx.globalAlpha=alpha;
+    ctx.fillStyle="rgba(4,18,13,0.62)"; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle="rgba(0,0,0,0.4)";
+    var shW=canvas.width*Math.min(zoom,1)*0.92, shH=canvas.height*Math.min(zoom,1)*0.94;
+    ctx.beginPath();
+    ctx.ellipse(canvas.width/2, canvas.height/2+shH/2+canvas.height*0.015, shW/2, canvas.height*0.022, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+    renderClipCanvas(clip, prog, offA);
+    drawPanel(offA, rotY, rotX, zoom, 0, alpha);
+  }
+  function drawSticker(clip, local){
+    if(!clip.sticker) return;
+    var W=canvas.width, H=canvas.height;
+    var size=W*(clip.stickerSize||0.16), m=size*0.72, x, y;
+    switch(clip.stickerPos){
+      case "tl": x=m; y=m; break;
+      case "bl": x=m; y=H-m; break;
+      case "br": x=W-m; y=H-m; break;
+      case "center": x=W/2; y=H/2; break;
+      default: x=W-m; y=m;
+    }
+    var bounce=1+0.09*Math.sin((local||0)*6);
+    var pop=easeOutBack((local===undefined?0.6:local)/0.4);
     ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.filter = FILTERS[clip.filter] || "none";
-    ctx.drawImage(src, (W-dw)/2 + ox, (H-dh)/2, dw, dh);
+    ctx.translate(x,y); ctx.scale(bounce*pop, bounce*pop);
+    ctx.font=Math.round(size)+"px 'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif";
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.shadowColor="rgba(0,0,0,.45)"; ctx.shadowBlur=size*0.12; ctx.shadowOffsetY=size*0.05;
+    ctx.fillText(clip.sticker, 0, 0);
+    ctx.restore();
+  }
+  function drawScene(clip, prog, local){
+    if(clip.effect3d && clip.effect3d!=="none") draw3dClip(clip, prog, 1);
+    else drawClip(clip, prog, 1);
+    drawText(clip, local, 1);
+    drawSticker(clip, local);
+  }
+  function renderFrame(clip, prog, local, target){
+    target.width=canvas.width; target.height=canvas.height;
+    var mainCtx=ctx;
+    ctx=target.getContext("2d");
+    ctx.filter="none"; ctx.globalAlpha=1;
+    ctx.fillStyle="#000"; ctx.fillRect(0,0,target.width,target.height);
+    drawScene(clip, prog, local);
+    ctx=mainCtx;
+    return target;
+  }
+  function drawTransition(clip, next, local, remain){
+    var type=clip.trans||"fade";
+    var dur=type==="fade" ? 0.45 : 0.55;
+    if(remain>=dur) return false;
+    var q=easeInOut(1-remain/dur), W=canvas.width, H=canvas.height;
+    var prog=clip.duration ? local/clip.duration : 0;
+    if(type==="slide"){
+      renderFrame(clip, prog, local, offC);
+      ctx.drawImage(offC, -q*W, 0);
+      renderFrame(next, 0, 0.6, offD);
+      ctx.save();
+      ctx.shadowColor="rgba(0,0,0,.5)"; ctx.shadowBlur=24; ctx.shadowOffsetX=-8;
+      ctx.drawImage(offD, (1-q)*W, 0);
+      ctx.restore();
+    } else if(type==="zoom"){
+      drawScene(clip, prog, local);
+      renderFrame(next, 0, 0.6, offC);
+      var sc=0.55+0.45*q;
+      ctx.save(); ctx.globalAlpha=q;
+      ctx.shadowColor="rgba(0,0,0,.45)"; ctx.shadowBlur=30;
+      ctx.drawImage(offC, (W-W*sc)/2, (H-H*sc)/2, W*sc, H*sc);
+      ctx.restore();
+    } else if(type==="flip3d"){
+      drawClip(next, 0, 1);
+      ctx.fillStyle="rgba(4,18,13,0.66)"; ctx.fillRect(0,0,W,H);
+      if(q<0.5){
+        renderFrame(clip, prog, local, offC);
+        drawPanel(offC, 172*q, 0, 0.95, 0, 1);
+      } else {
+        renderFrame(next, 0, 0.6, offC);
+        drawPanel(offC, 172*q-172, 0, 0.95, 0, 1);
+      }
+    } else {
+      drawScene(clip, prog, local);
+      renderFrame(next, 0, 0.6, offC);
+      ctx.save(); ctx.globalAlpha=q; ctx.drawImage(offC, 0, 0); ctx.restore();
+    }
+    return true;
+  }
+  function roundRectPath(x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r);
+    ctx.closePath();
+  }
+  function drawChannel(){
+    var name=channelName.trim();
+    if(!name && !logoImg) return;
+    var W=canvas.width, H=canvas.height;
+    var fs=Math.round(W*0.04);
+    ctx.save();
+    ctx.font="800 "+fs+"px 'Baloo 2','Nunito',sans-serif";
+    var padX=fs*0.55, pillH=fs*1.7;
+    var pillW=name ? ctx.measureText(name).width+padX*2 : 0;
+    var logoSize=logoImg ? Math.round(W*0.13) : 0;
+    var gap=(name && logoImg) ? Math.round(W*0.02) : 0;
+    var totalW=logoSize+gap+pillW;
+    var blockH=Math.max(logoSize, pillH);
+    var m=Math.round(W*0.035);
+    var x=(channelPos==="tl"||channelPos==="bl") ? m : W-m-totalW;
+    var y=(channelPos==="bl"||channelPos==="br") ? H-m-blockH : m;
+    if(logoImg){
+      var lx=x, ly=y+(blockH-logoSize)/2, r=logoSize*0.22;
+      var iw=logoImg.naturalWidth||logoSize, ih=logoImg.naturalHeight||logoSize;
+      var sc=Math.max(logoSize/iw, logoSize/ih);
+      ctx.save();
+      roundRectPath(lx,ly,logoSize,logoSize,r); ctx.clip();
+      ctx.drawImage(logoImg, lx+(logoSize-iw*sc)/2, ly+(logoSize-ih*sc)/2, iw*sc, ih*sc);
+      ctx.restore();
+      ctx.strokeStyle="rgba(255,255,255,.85)";
+      ctx.lineWidth=Math.max(2,W*0.004);
+      roundRectPath(lx,ly,logoSize,logoSize,r); ctx.stroke();
+    }
+    if(name){
+      var px=x+logoSize+gap, py=y+(blockH-pillH)/2;
+      ctx.fillStyle="rgba(0,0,0,0.5)";
+      roundRectPath(px,py,pillW,pillH,pillH/2); ctx.fill();
+      ctx.fillStyle="#ffffff"; ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillText(name, px+pillW/2, py+pillH/2+1);
+    }
     ctx.restore();
   }
 
@@ -430,19 +1043,44 @@
     return lines.slice(0,4);
   }
 
-  function drawText(clip){
+  function hasArabic(t){ return /[\u0600-\u06FF]/.test(t||""); }
+  function fontFamily(useUrdu){
+    return useUrdu ? "'Noto Nastaliq Urdu',serif" : "'Baloo 2','Nunito',sans-serif";
+  }
+  function loadUrduFont(){
+    if(document.fonts && document.fonts.load){
+      document.fonts.load('700 40px "Noto Nastaliq Urdu"').then(function(){ drawDesign(); }).catch(function(){});
+    }
+  }
+  function shadeColor(hex, amt){
+    var n=parseInt(hex.slice(1),16);
+    var r=Math.max(0,Math.min(255,(n>>16)+amt));
+    var g=Math.max(0,Math.min(255,((n>>8)&255)+amt));
+    var b=Math.max(0,Math.min(255,(n&255)+amt));
+    return "rgb("+r+","+g+","+b+")";
+  }
+  function drawText(clip, local, alpha){
     var text = (clip.text||"").trim();
     if(!text) return;
+    if(alpha===undefined) alpha=1;
+    if(alpha<=0.01) return;
     var W=canvas.width, H=canvas.height;
     var size = Math.round(W * clip.textSize);
-    ctx.font = "800 "+size+"px 'Baloo 2','Nunito',sans-serif";
+    var useUrdu = clip.font==="urdu" || hasArabic(text);
+    ctx.font = (useUrdu?"700 ":"800 ")+size+"px "+fontFamily(useUrdu);
+    ctx.direction = useUrdu ? "rtl" : "ltr";
     var lines = wrapLines(text, W*0.84);
-    var lineH = size*1.22, blockH = lines.length*lineH;
+    var lineH = size*(useUrdu?1.95:1.22), blockH = lines.length*lineH;
     var cy = clip.textPos==="top" ? H*0.13 : clip.textPos==="center" ? H*0.5 : H*0.86;
     var maxLineW = Math.max.apply(null, lines.map(function(l){return ctx.measureText(l).width;}));
-    var padX=size*0.45, padY=size*0.32;
+    var padX=size*0.45, padY=size*(useUrdu?0.5:0.32);
     ctx.save();
-    ctx.fillStyle="rgba(0,0,0,0.42)";
+    ctx.globalAlpha=alpha;
+    if(clip.text3d){
+      var pop=easeOutBack((local===undefined?0.6:local)/0.45);
+      ctx.translate(W/2,cy); ctx.scale(pop,pop); ctx.translate(-W/2,-cy);
+    }
+    ctx.fillStyle=clip.text3d ? "rgba(0,0,0,0.28)" : "rgba(0,0,0,0.42)";
     var bx=(W-maxLineW)/2-padX, by=cy-blockH/2-padY, bw=maxLineW+padX*2, bh=blockH+padY*2, r=size*0.35;
     ctx.beginPath();
     ctx.moveTo(bx+r,by);
@@ -452,9 +1090,20 @@
     ctx.textAlign="center"; ctx.textBaseline="middle";
     ctx.lineWidth = Math.max(2, size*0.09);
     ctx.strokeStyle="rgba(0,0,0,0.55)"; ctx.lineJoin="round";
-    ctx.fillStyle=clip.textColor;
     lines.forEach(function(l,i){
       var y = cy - blockH/2 + lineH*(i+0.5);
+      if(clip.text3d){
+        var depth=Math.max(3,Math.round(size*0.16)), step=size*0.022;
+        ctx.fillStyle="rgba(26,16,4,0.92)";
+        for(var d=depth; d>=1; d--) ctx.fillText(l, W/2+d*step, y+d*step*0.95);
+        var grad=ctx.createLinearGradient(0,y-size*0.55,0,y+size*0.55);
+        grad.addColorStop(0, shadeColor(clip.textColor,55));
+        grad.addColorStop(0.5, clip.textColor);
+        grad.addColorStop(1, shadeColor(clip.textColor,-45));
+        ctx.fillStyle=grad;
+      } else {
+        ctx.fillStyle=clip.textColor;
+      }
       ctx.strokeText(l, W/2, y);
       ctx.fillText(l, W/2, y);
     });
@@ -478,12 +1127,12 @@
     var a = activeIndex(Math.min(curTime, totalDur()-0.001));
     var clip = clips[a.i];
     var prog = clip.duration ? a.local/clip.duration : 0;
-    drawClip(clip, prog, 1);
     var remain = clip.duration - a.local;
-    if(remain < 0.45 && a.i < clips.length-1){
-      drawClip(clips[a.i+1], 0, 1 - remain/0.45);
+    var next = a.i < clips.length-1 ? clips[a.i+1] : null;
+    if(!(next && drawTransition(clip, next, a.local, remain))){
+      drawScene(clip, prog, a.local);
     }
-    drawText(clip);
+    drawChannel();
   }
 
   /* ---------- audio graph ---------- */
@@ -522,13 +1171,25 @@
       if(!voiceEl.paused) voiceEl.pause();
     }
   }
+  function applyMusicFade(){
+    if(!musicGain) return;
+    var base=$("volRange").value/100, f=1, tot=totalDur();
+    if(tot>0 && musicFade!=="none"){
+      var fd=Math.min(2, tot/3);
+      if(musicFade==="in" || musicFade==="both") f=Math.min(f, curTime/fd);
+      if(musicFade==="out" || musicFade==="both") f=Math.min(f, (tot-curTime)/fd);
+      f=Math.max(0, Math.min(1, f));
+    }
+    musicGain.gain.value=base*f;
+  }
   function syncVideos(){
     if(!clips.length) return;
     var a = activeIndex(Math.min(curTime, Math.max(0,totalDur()-0.001)));
     clips.forEach(function(c,i){
       if(c.type!=="video") return;
       if(i===a.i){
-        var target = (c.trimStart||0) + a.local;
+        if(c.el.playbackRate !== (c.speed||1)){ try{ c.el.playbackRate=c.speed||1; }catch(e){} }
+        var target = (c.trimStart||0) + a.local*(c.speed||1);
         if(Math.abs(c.el.currentTime - target) > 0.35){
           try{ c.el.currentTime = Math.min(target, (c.el.duration||target)); }catch(e){}
         }
@@ -562,7 +1223,7 @@
         else { curTime=0; }
       }
     }
-    syncVideos(); syncAudio(); draw();
+    syncVideos(); syncAudio(); applyMusicFade(); draw();
     var tot2=totalDur();
     seek.max=tot2||0;
     if(document.activeElement!==seek) seek.value=Math.min(curTime,tot2);
@@ -584,10 +1245,12 @@
 
   /* ---------- format ---------- */
   $("formatSeg").addEventListener("click", function(e){
-    var b=e.target.closest("button[data-fmt]"); if(!b) return;
+    var b=e.target.closest("button[data-fmt]"); if(!b || exporting) return;
     Array.prototype.forEach.call(this.children,function(x){x.setAttribute("aria-pressed", x===b?"true":"false");});
     var d=FORMATS[b.dataset.fmt];
+    currentFormat=b.dataset.fmt;
     canvas.width=d[0]; canvas.height=d[1];
+    updateEstimate();
   });
 
   /* ---------- clips ---------- */
@@ -598,7 +1261,11 @@
       duration:duration, maxDuration:full, fullDuration:full,
       trimStart:0, trimEnd: type==="video" ? Math.min(full, duration) : duration,
       text:text||"", textPos:"bottom", textColor:"#ffffff", textSize:0.075,
-      anim: type==="video" ? "none" : "zoomIn", filter:"none"
+      anim: type==="video" ? "none" : "zoomIn", filter:"none",
+      effect3d:"none", text3d:false, trans:"fade", speed:1,
+      sticker:"", stickerPos:"tr", stickerSize:0.16,
+      rotate:0, flipH:false, flipV:false,
+      bright:100, contrast:100, sat:100, font:"baloo"
     };
   }
   function cloneClip(c){
@@ -614,6 +1281,12 @@
     copy.trimStart=c.trimStart; copy.trimEnd=c.trimEnd;
     copy.textPos=c.textPos; copy.textColor=c.textColor; copy.textSize=c.textSize;
     copy.anim=c.anim; copy.filter=c.filter;
+    copy.effect3d=c.effect3d; copy.text3d=c.text3d; copy.trans=c.trans;
+    copy.speed=c.speed; copy.sticker=c.sticker; copy.stickerPos=c.stickerPos;
+    copy.stickerSize=c.stickerSize; copy.rotate=c.rotate;
+    copy.flipH=c.flipH; copy.flipV=c.flipV;
+    copy.bright=c.bright; copy.contrast=c.contrast; copy.sat=c.sat;
+    copy.font=c.font;
     return copy;
   }
   function addClip(clip){
@@ -743,13 +1416,17 @@
         return loadImage(url).then(function(img){
           var clip=newClip("image",img,url,3,texts[k]);
           clip.anim=["zoomIn","panRight","zoomOut"][k];
+          clip.effect3d=["zoomIn3d","rotate3d","zoomOut3d"][k];
+          clip.text3d=true;
+          clip.trans=["flip3d","slide","fade"][k];
+          clip.sticker=["⭐","❤️","🎉"][k];
           addClip(clip);
         });
       });
     });
     chain.then(function(){
       selected=0; curTime=0; refreshUI();
-      setStatus("Demo tayyar hai. Play dabayein, phir Step 3 se video download kar ke dekhein.");
+      setStatus("Demo tayyar hai — is mein 3D animation aur 3D text laga hai. Play dabayein, phir Step 3 mein size chun kar video download karein.");
     });
   });
 
@@ -799,6 +1476,7 @@
     playBtn.disabled=!clips.length;
     $("exportBtn").disabled=!clips.length || exporting;
     $("editCard").hidden=!clips.length;
+    updateEstimate();
     if(clips.length && selected>=0) syncEditor();
   }
 
@@ -815,6 +1493,21 @@
     pressSeg("sizeSeg","size",c.textSize);
     pressSeg("animSeg","anim",c.anim);
     pressSeg("filterSeg","filter",c.filter);
+    pressSeg("effect3dSeg","effect3d",c.effect3d||"none");
+    pressSeg("text3dSeg","text3d",c.text3d?"1":"0");
+    pressSeg("transSeg","trans",c.trans||"fade");
+    pressSeg("speedSeg","speed",c.speed||1);
+    pressSeg("stickerSeg","sticker",c.sticker||"");
+    pressSeg("stickerPosSeg","stickerPos",c.stickerPos||"tr");
+    pressSeg("stickerSizeSeg","stickerSize",c.stickerSize||0.16);
+    pressSeg("fontSeg","font",c.font||"baloo");
+    [["brightRange","brightVal",c.bright],["contrastRange","contrastVal",c.contrast],["satRange","satVal",c.sat]].forEach(function(t){
+      if(document.activeElement!==$(t[0])) $(t[0]).value=t[2];
+      $(t[1]).textContent=t[2]+"%";
+    });
+    $("rotateBtn").textContent="↻ Ghumayein ("+(c.rotate||0)+"°)";
+    $("flipHBtn").setAttribute("aria-pressed", c.flipH?"true":"false");
+    $("flipVBtn").setAttribute("aria-pressed", c.flipV?"true":"false");
     var dr=$("durRange");
     dr.max=c.type==="video" ? 10 : c.maxDuration; dr.value=Math.min(c.duration,10);
     $("durVal").textContent="— "+round1(c.duration)+" second";
@@ -827,7 +1520,7 @@
       if(document.activeElement!==te) te.value=c.trimEnd;
       $("trimStartVal").textContent="— "+round1(c.trimStart)+" second se";
       $("trimEndVal").textContent="— "+round1(c.trimEnd)+" second par";
-      $("trimLen").textContent="Kata hua hissa: "+round1(c.duration)+" second";
+      $("trimLen").textContent="Scene chalega: "+round1(c.duration)+" second";
       $("trimFull").textContent="Poori video: "+round1(c.fullDuration)+" second";
     }
     Array.prototype.forEach.call($("colorRow").children, function(b){
@@ -851,6 +1544,7 @@
   });
 
   $("clipText").addEventListener("input", function(){
+    this.dir=hasArabic(this.value) ? "rtl" : "ltr";
     if(selected>=0) clips[selected].text=this.value;
   });
   function segHandler(segId, attr, apply){
@@ -864,6 +1558,74 @@
   segHandler("sizeSeg","size",function(c,v){c.textSize=parseFloat(v);});
   segHandler("animSeg","anim",function(c,v){c.anim=v;});
   segHandler("filterSeg","filter",function(c,v){c.filter=v;});
+  segHandler("text3dSeg","text3d",function(c,v){c.text3d=v==="1";});
+  segHandler("transSeg","trans",function(c,v){c.trans=v;});
+  segHandler("stickerSeg","sticker",function(c,v){c.sticker=v;});
+  segHandler("stickerPosSeg","stickerPos",function(c,v){c.stickerPos=v;});
+  segHandler("stickerSizeSeg","stickerSize",function(c,v){c.stickerSize=parseFloat(v);});
+  segHandler("fontSeg","font",function(c,v){c.font=v; if(v==="urdu") loadUrduFont();});
+  Array.prototype.forEach.call(document.querySelectorAll(".tab-btn"), function(btn){
+    btn.addEventListener("click", function(){
+      Array.prototype.forEach.call(document.querySelectorAll(".tab-btn"), function(x){
+        x.setAttribute("aria-pressed", x===btn?"true":"false");
+      });
+      Array.prototype.forEach.call(document.querySelectorAll(".tab-panel"), function(pn){
+        pn.hidden = pn.dataset.panel!==btn.dataset.tab;
+      });
+    });
+  });
+  $("speedSeg").addEventListener("click", function(e){
+    var b=e.target.closest("button"); if(!b || selected<0) return;
+    var c=clips[selected], old=c.speed||1, v=parseFloat(b.dataset.speed);
+    c.speed=v;
+    if(c.type==="video") c.duration=round1((c.trimEnd-c.trimStart)/v);
+    else c.duration=Math.max(0.5, Math.min(20, round1(c.duration*old/v)));
+    syncEditor(); refreshTimelineMeta();
+    setStatus(v<1 ? "Slow speed lag gayi — ye scene ab "+round1(c.duration)+" second chalega."
+      : v>1 ? "Tez speed lag gayi — ye scene ab "+round1(c.duration)+" second chalega."
+      : "Normal speed ho gayi.");
+  });
+  function adjHandler(id, key, valId){
+    $(id).addEventListener("input", function(){
+      if(selected<0) return;
+      clips[selected][key]=parseInt(this.value,10);
+      $(valId).textContent=this.value+"%";
+    });
+  }
+  adjHandler("brightRange","bright","brightVal");
+  adjHandler("contrastRange","contrast","contrastVal");
+  adjHandler("satRange","sat","satVal");
+  $("colorReset").addEventListener("click", function(){
+    if(selected<0) return;
+    var c=clips[selected];
+    c.bright=100; c.contrast=100; c.sat=100; c.filter="none";
+    syncEditor();
+  });
+  $("rotateBtn").addEventListener("click", function(){
+    if(selected<0) return;
+    var c=clips[selected];
+    c.rotate=((c.rotate||0)+90)%360;
+    syncEditor();
+  });
+  $("flipHBtn").addEventListener("click", function(){
+    if(selected<0) return;
+    clips[selected].flipH=!clips[selected].flipH; syncEditor();
+  });
+  $("flipVBtn").addEventListener("click", function(){
+    if(selected<0) return;
+    clips[selected].flipV=!clips[selected].flipV; syncEditor();
+  });
+  $("effect3dSeg").addEventListener("click", function(e){
+    var b=e.target.closest("button"); if(!b || selected<0) return;
+    clips[selected].effect3d=b.dataset.effect3d;
+    syncEditor();
+    if(b.dataset.effect3d!=="none"){
+      curTime=clipStart(selected);
+      previewStopAt=curTime+clips[selected].duration;
+      playing=true; playBtn.textContent="❚❚";
+      setStatus("3D animation chal raha hai — preview mein dekhein. Pasand na aaye to doosra 3D chun lein.");
+    }
+  });
   $("durRange").addEventListener("input", function(){
     if(selected<0) return;
     clips[selected].duration=parseFloat(this.value);
@@ -880,7 +1642,7 @@
       if(fromStart) start=Math.max(0,end-0.5); else end=Math.min(c.fullDuration,start+0.5);
     }
     c.trimStart=round1(start); c.trimEnd=round1(end);
-    c.duration=round1(c.trimEnd-c.trimStart);
+    c.duration=round1((c.trimEnd-c.trimStart)/(c.speed||1));
     playing=false; playBtn.textContent="▶"; previewStopAt=null;
     curTime = clipStart(selected) + (fromStart ? 0 : Math.max(0,c.duration-0.05));
     syncEditor(); refreshTimelineMeta();
@@ -908,10 +1670,11 @@
     if(c.duration<1){ setStatus("Ye scene bohat chhota hai, isay aur nahi kaat sakte.", true); return; }
     var second=cloneClip(c);
     if(c.type==="video"){
-      second.trimStart=round1(c.trimStart+local);
-      second.duration=round1(second.trimEnd-second.trimStart);
-      c.trimEnd=round1(c.trimStart+local);
-      c.duration=round1(c.trimEnd-c.trimStart);
+      var trimLocal=local*(c.speed||1);
+      second.trimStart=round1(c.trimStart+trimLocal);
+      second.duration=round1((second.trimEnd-second.trimStart)/(second.speed||1));
+      c.trimEnd=round1(c.trimStart+trimLocal);
+      c.duration=round1((c.trimEnd-c.trimStart)/(c.speed||1));
     } else {
       second.duration=round1(c.duration-local);
       c.duration=round1(local);
@@ -930,6 +1693,7 @@
     clips.forEach(function(c,i){
       if(thumbs[i]) thumbs[i].querySelector(".meta").textContent=(c.type==="video"?"Video ":"Photo ")+round1(c.duration)+"s";
     });
+    updateEstimate();
   }
   $("moveLeft").addEventListener("click", function(){
     if(selected<=0) return;
@@ -967,11 +1731,13 @@
     $("musicName").textContent="♪ "+f.name;
     $("musicLine").hidden=false;
     $("volField").hidden=false;
+    updateEstimate();
     setStatus("Music lag gaya. Play dabayein, music preview mein bhi sunega.");
   });
   $("musicRemove").addEventListener("click", function(){
     musicEl.pause(); musicEl.removeAttribute("src"); musicEl.load();
     $("musicLine").hidden=true; $("volField").hidden=true;
+    updateEstimate();
   });
   $("volRange").addEventListener("input", function(){
     $("volVal").textContent=this.value+"%";
@@ -996,6 +1762,7 @@
         var blob=new Blob(recChunks,{type:recorder.mimeType||"audio/webm"});
         voiceEl.src=URL.createObjectURL(blob);
         $("voiceLine").hidden=false;
+        updateEstimate();
         $("recBtn").innerHTML="● Dobara awaz record karein";
         setStatus("Awaz lag gayi. Play dabayein aur sun lein.");
       };
@@ -1015,12 +1782,671 @@
   $("voiceRemove").addEventListener("click", function(){
     voiceEl.pause(); voiceEl.removeAttribute("src"); voiceEl.load();
     $("voiceLine").hidden=true;
+    updateEstimate();
     $("recBtn").innerHTML="● Apni awaz record karein";
+  });
+
+  /* ---------- music fade + channel naam/logo ---------- */
+  $("musicFadeSeg").addEventListener("click", function(e){
+    var b=e.target.closest("button"); if(!b) return;
+    musicFade=b.dataset.fade;
+    Array.prototype.forEach.call(this.children,function(x){x.setAttribute("aria-pressed", x===b?"true":"false");});
+  });
+  $("channelName").addEventListener("input", function(){ channelName=this.value; });
+  $("channelPosSeg").addEventListener("click", function(e){
+    var b=e.target.closest("button"); if(!b) return;
+    channelPos=b.dataset.cpos;
+    Array.prototype.forEach.call(this.children,function(x){x.setAttribute("aria-pressed", x===b?"true":"false");});
+  });
+  $("logoBtn").addEventListener("click", function(){ $("logoInput").click(); });
+  $("logoInput").addEventListener("change", function(){
+    var f=this.files && this.files[0];
+    this.value="";
+    if(!f) return;
+    loadImage(URL.createObjectURL(f)).then(function(img){
+      logoImg=img;
+      $("logoName").textContent="★ "+f.name;
+      $("logoLine").hidden=false;
+      setStatus("Logo lag gaya. Har scene par nazar aayega.");
+    }).catch(function(){
+      setStatus("Ye logo wali tasveer nahi khul saki. Doosri tasveer try karein.", true);
+    });
+  });
+  $("logoRemove").addEventListener("click", function(){
+    logoImg=null;
+    $("logoLine").hidden=true;
+  });
+
+  /* ---------- design banayein (thumbnail / poster) ---------- */
+  var dCanvas=$("designCanvas"), dctx=dCanvas.getContext("2d");
+  var D_SIZES={ thumb:[1280,720], shorts:[1080,1920], square:[1080,1080] };
+  var D_BGS=[
+    ["#38bdf8","#1d4ed8"],["#22c55e","#065f46"],["#f59e0b","#dc2626"],
+    ["#8b5cf6","#312e81"],["#ec4899","#9d174d"],["#334155","#020617"],
+    ["#ffffff","#ffffff"],["#ffd93d","#ffd93d"],["#111111","#111111"],["#0e7a5f","#0e7a5f"]
+  ];
+  var D_PALETTE=["#ffffff","#ffd93d","#ff8a3d","#ff5a5a","#4ade80","#38bdf8","#2563eb","#9333ea","#ec4899","#111111"];
+  var design={
+    size:"thumb", bg:0, photo:null, overlay:35,
+    title:"", sub:"", color:"#ffd93d", titleSize:0.11,
+    bold:true, outline:true, shadow:true, frame:false, pos:"center", font:"baloo",
+    elements:[], selected:-1, shapeColor:"#ffd93d"
+  };
+  function dStatus(msg){ $("dStatus").textContent=msg||""; }
+  function wrapDesign(text, maxW){
+    var words=text.split(/\s+/).filter(Boolean), lines=[], line="";
+    words.forEach(function(w){
+      var test=line ? line+" "+w : w;
+      if(dctx.measureText(test).width>maxW && line){ lines.push(line); line=w; }
+      else line=test;
+    });
+    if(line) lines.push(line);
+    return lines.slice(0,3);
+  }
+  function drawShapePath(type, cx, cy, r){
+    dctx.beginPath();
+    if(type==="circle"){
+      dctx.arc(cx,cy,r,0,Math.PI*2);
+    } else if(type==="square"){
+      var x=cx-r, y=cy-r, w=r*2, rad=r*0.22;
+      dctx.moveTo(x+rad,y);
+      dctx.arcTo(x+w,y,x+w,y+w,rad); dctx.arcTo(x+w,y+w,x,y+w,rad);
+      dctx.arcTo(x,y+w,x,y,rad); dctx.arcTo(x,y,x+w,y,rad);
+      dctx.closePath();
+    } else if(type==="arrow"){
+      dctx.moveTo(cx-r, cy-r*0.38);
+      dctx.lineTo(cx+r*0.25, cy-r*0.38);
+      dctx.lineTo(cx+r*0.25, cy-r*0.85);
+      dctx.lineTo(cx+r, cy);
+      dctx.lineTo(cx+r*0.25, cy+r*0.85);
+      dctx.lineTo(cx+r*0.25, cy+r*0.38);
+      dctx.lineTo(cx-r, cy+r*0.38);
+      dctx.closePath();
+    } else if(type==="heart"){
+      dctx.moveTo(cx, cy+r*0.85);
+      dctx.bezierCurveTo(cx-r*1.25, cy+r*0.1, cx-r*0.85, cy-r*0.95, cx, cy-r*0.35);
+      dctx.bezierCurveTo(cx+r*0.85, cy-r*0.95, cx+r*1.25, cy+r*0.1, cx, cy+r*0.85);
+      dctx.closePath();
+    } else { /* star */
+      for(var i=0;i<10;i++){
+        var ang=-Math.PI/2 + i*Math.PI/5;
+        var rr=i%2===0 ? r : r*0.45;
+        var px=cx+Math.cos(ang)*rr, py=cy+Math.sin(ang)*rr;
+        if(i===0) dctx.moveTo(px,py); else dctx.lineTo(px,py);
+      }
+      dctx.closePath();
+    }
+  }
+  function drawDesign(){
+    var W=dCanvas.width, H=dCanvas.height;
+    var bg=D_BGS[design.bg];
+    var g=dctx.createLinearGradient(0,0,W,H);
+    g.addColorStop(0,bg[0]); g.addColorStop(1,bg[1]);
+    dctx.fillStyle=g; dctx.fillRect(0,0,W,H);
+    if(design.photo){
+      var iw=design.photo.naturalWidth, ih=design.photo.naturalHeight;
+      var sc=Math.max(W/iw,H/ih);
+      dctx.drawImage(design.photo,(W-iw*sc)/2,(H-ih*sc)/2,iw*sc,ih*sc);
+      if(design.overlay>0){
+        dctx.fillStyle="rgba(0,0,0,"+(design.overlay/100)+")";
+        dctx.fillRect(0,0,W,H);
+      }
+    }
+    design.elements.forEach(function(el){
+      var cx=el.x*W, cy=el.y*H, r=el.size*W/2;
+      dctx.save();
+      dctx.shadowColor="rgba(0,0,0,.35)"; dctx.shadowBlur=r*0.14; dctx.shadowOffsetY=r*0.06;
+      if(el.kind==="emoji"){
+        dctx.font=Math.round(el.size*W)+"px 'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif";
+        dctx.textAlign="center"; dctx.textBaseline="middle";
+        dctx.fillText(el.emoji,cx,cy);
+      } else {
+        dctx.fillStyle=el.color;
+        drawShapePath(el.type,cx,cy,r);
+        dctx.fill();
+      }
+      dctx.restore();
+    });
+    /* title + subtitle */
+    var title=design.title.trim(), sub=design.sub.trim();
+    if(title || sub){
+      var ts=Math.round(W*design.titleSize);
+      var titleUrdu=design.font==="urdu" || hasArabic(title);
+      var subUrdu=design.font==="urdu" || hasArabic(sub);
+      dctx.font=(design.bold?(titleUrdu?"700":"800"):(titleUrdu?"400":"600"))+" "+ts+"px "+fontFamily(titleUrdu);
+      dctx.direction=titleUrdu ? "rtl" : "ltr";
+      var lines=title ? wrapDesign(title, W*0.86) : [];
+      var lineH=ts*(titleUrdu?1.9:1.14);
+      var subSize=Math.round(ts*(subUrdu?0.5:0.42));
+      var blockH=lines.length*lineH + (sub ? subSize*(subUrdu?2.6:2.1) : 0);
+      var cy=design.pos==="top" ? H*0.24 : design.pos==="bottom" ? H*0.76 : H*0.5;
+      var top=cy-blockH/2;
+      dctx.textAlign="center"; dctx.textBaseline="middle";
+      lines.forEach(function(l,i){
+        var y=top+lineH*(i+0.5);
+        dctx.save();
+        if(design.shadow){
+          dctx.shadowColor="rgba(0,0,0,.55)"; dctx.shadowBlur=ts*0.14; dctx.shadowOffsetY=ts*0.07;
+        }
+        if(design.outline){
+          dctx.lineWidth=Math.max(3,ts*0.15); dctx.lineJoin="round";
+          dctx.strokeStyle="rgba(10,10,10,0.88)";
+          dctx.strokeText(l,W/2,y);
+        }
+        dctx.fillStyle=design.color;
+        dctx.fillText(l,W/2,y);
+        dctx.restore();
+      });
+      if(sub){
+        dctx.font=(subUrdu?"700 ":"800 ")+subSize+"px "+fontFamily(subUrdu);
+        dctx.direction=subUrdu ? "rtl" : "ltr";
+        var sw2=dctx.measureText(sub).width;
+        var pillW=sw2+subSize*1.5, pillH=subSize*(subUrdu?2.2:1.75);
+        var py=top+lines.length*lineH+subSize*0.35;
+        dctx.fillStyle="rgba(0,0,0,0.52)";
+        dctx.beginPath();
+        var px=(W-pillW)/2, rad=pillH/2;
+        dctx.moveTo(px+rad,py);
+        dctx.arcTo(px+pillW,py,px+pillW,py+pillH,rad);
+        dctx.arcTo(px+pillW,py+pillH,px,py+pillH,rad);
+        dctx.arcTo(px,py+pillH,px,py,rad);
+        dctx.arcTo(px,py,px+pillW,py,rad);
+        dctx.closePath(); dctx.fill();
+        dctx.fillStyle="#ffffff";
+        dctx.fillText(sub,W/2,py+pillH/2+1);
+      }
+    }
+    if(design.frame){
+      dctx.strokeStyle="rgba(255,255,255,.92)";
+      dctx.lineWidth=Math.max(4,W*0.012);
+      var inset=W*0.028;
+      dctx.strokeRect(inset,inset,W-inset*2,H-inset*2);
+    }
+    if(design.selected>=0 && design.elements[design.selected]){
+      var sel=design.elements[design.selected];
+      dctx.save();
+      dctx.strokeStyle="#f5a623"; dctx.lineWidth=Math.max(3,W*0.005);
+      dctx.setLineDash([W*0.014,W*0.01]);
+      dctx.beginPath();
+      dctx.arc(sel.x*W, sel.y*H, sel.size*W/2+W*0.012, 0, Math.PI*2);
+      dctx.stroke();
+      dctx.restore();
+    }
+  }
+  function syncDesignUI(){
+    if(document.activeElement!==$("dTitle")) $("dTitle").value=design.title;
+    if(document.activeElement!==$("dSub")) $("dSub").value=design.sub;
+    pressSeg("dSizeSeg","dsize",design.size);
+    pressSeg("dPosSeg","dpos",design.pos);
+    pressSeg("dFontSeg","dfont",design.font||"baloo");
+    Array.prototype.forEach.call($("dBgRow").children,function(b,i){
+      b.setAttribute("aria-pressed", i===design.bg && !design.photo ? "true":"false");
+    });
+    Array.prototype.forEach.call($("dColorRow").children,function(b){
+      b.setAttribute("aria-pressed", b.dataset.color===design.color ? "true":"false");
+    });
+    Array.prototype.forEach.call($("dShapeColorRow").children,function(b){
+      b.setAttribute("aria-pressed", b.dataset.color===design.shapeColor ? "true":"false");
+    });
+    $("dTitleSize").value=design.titleSize*100;
+    $("dTitleSizeVal").textContent="— "+Math.round(design.titleSize*100)+"%";
+    $("dBold").setAttribute("aria-pressed", design.bold?"true":"false");
+    $("dOutline").setAttribute("aria-pressed", design.outline?"true":"false");
+    $("dShadow").setAttribute("aria-pressed", design.shadow?"true":"false");
+    $("dFrame").setAttribute("aria-pressed", design.frame?"true":"false");
+    var sel=design.elements[design.selected];
+    if(sel){
+      $("dElSize").value=Math.round(sel.size*100);
+      $("dElSizeVal").textContent="— "+Math.round(sel.size*100)+"%";
+    } else {
+      $("dElSizeVal").textContent="— pehle shape/sticker chunein";
+    }
+  }
+  function applyTemplate(name){
+    design.photo=null;
+    $("dPhotoLine").hidden=true; $("dOverlayField").hidden=true;
+    if(name==="sale"){
+      design.bg=2; design.title="BARI SALE!"; design.sub="Aaj hi order karein — 50% tak riayat";
+      design.color="#ffffff"; design.titleSize=0.14; design.pos="center";
+      design.bold=true; design.outline=true; design.shadow=true; design.frame=false;
+      design.elements=[
+        {kind:"shape",type:"circle",x:0.86,y:0.2,size:0.2,color:"#ffd93d"},
+        {kind:"emoji",emoji:"🏷️",x:0.86,y:0.2,size:0.11},
+        {kind:"shape",type:"star",x:0.12,y:0.82,size:0.13,color:"#ffd93d"}
+      ];
+    } else if(name==="quote"){
+      design.bg=3; design.title="Mehnat kabhi zaya nahi jati"; design.sub="Aaj ka khayal";
+      design.color="#ffffff"; design.titleSize=0.095; design.pos="center";
+      design.bold=false; design.outline=false; design.shadow=true; design.frame=true;
+      design.elements=[
+        {kind:"shape",type:"heart",x:0.5,y:0.16,size:0.1,color:"#ec4899"}
+      ];
+    } else {
+      design.bg=0; design.title="Bandar Billi ki Kahani!"; design.sub="Nayi video aa gayi!";
+      design.color="#ffd93d"; design.titleSize=0.115; design.pos="center";
+      design.bold=true; design.outline=true; design.shadow=true; design.frame=false;
+      design.elements=[
+        {kind:"shape",type:"star",x:0.1,y:0.18,size:0.14,color:"#ffd93d"},
+        {kind:"emoji",emoji:"🐒",x:0.88,y:0.78,size:0.2},
+        {kind:"emoji",emoji:"🎈",x:0.12,y:0.8,size:0.16}
+      ];
+    }
+    design.selected=-1;
+    syncDesignUI(); drawDesign();
+  }
+  /* background swatches */
+  D_BGS.forEach(function(bg,i){
+    var b=document.createElement("button");
+    b.className="bg-swatch";
+    b.style.background=bg[0]===bg[1] ? bg[0] : "linear-gradient(135deg,"+bg[0]+","+bg[1]+")";
+    b.setAttribute("aria-label","Background rang "+(i+1));
+    b.setAttribute("aria-pressed","false");
+    b.addEventListener("click",function(){
+      design.bg=i; design.photo=null;
+      $("dPhotoLine").hidden=true; $("dOverlayField").hidden=true;
+      syncDesignUI(); drawDesign();
+    });
+    $("dBgRow").appendChild(b);
+  });
+  function buildPalette(rowId, apply){
+    D_PALETTE.forEach(function(col){
+      var b=document.createElement("button");
+      b.className="swatch"; b.style.background=col; b.dataset.color=col;
+      b.setAttribute("aria-label","Rang "+col);
+      b.setAttribute("aria-pressed","false");
+      b.addEventListener("click",function(){ apply(col); syncDesignUI(); drawDesign(); });
+      $(rowId).appendChild(b);
+    });
+  }
+  buildPalette("dColorRow",function(col){ design.color=col; });
+  buildPalette("dShapeColorRow",function(col){
+    design.shapeColor=col;
+    var sel=design.elements[design.selected];
+    if(sel && sel.kind==="shape") sel.color=col;
+  });
+  $("templateSeg").addEventListener("click",function(e){
+    var b=e.target.closest("button[data-template]"); if(!b) return;
+    applyTemplate(b.dataset.template);
+    dStatus("Namuna lag gaya. Ab apna title likhein aur download kar lein.");
+  });
+  $("dSizeSeg").addEventListener("click",function(e){
+    var b=e.target.closest("button[data-dsize]"); if(!b) return;
+    design.size=b.dataset.dsize;
+    var d=D_SIZES[design.size];
+    dCanvas.width=d[0]; dCanvas.height=d[1];
+    dCanvas.style.maxWidth=d[1]>d[0] ? "330px" : "100%";
+    syncDesignUI(); drawDesign();
+  });
+  $("dPosSeg").addEventListener("click",function(e){
+    var b=e.target.closest("button[data-dpos]"); if(!b) return;
+    design.pos=b.dataset.dpos; syncDesignUI(); drawDesign();
+  });
+  $("dFontSeg").addEventListener("click",function(e){
+    var b=e.target.closest("button[data-dfont]"); if(!b) return;
+    design.font=b.dataset.dfont;
+    if(design.font==="urdu") loadUrduFont();
+    syncDesignUI(); drawDesign();
+  });
+  $("dTitle").addEventListener("input",function(){
+    this.dir=hasArabic(this.value) ? "rtl" : "ltr";
+    design.title=this.value; drawDesign();
+  });
+  $("dSub").addEventListener("input",function(){
+    this.dir=hasArabic(this.value) ? "rtl" : "ltr";
+    design.sub=this.value; drawDesign();
+  });
+  $("dTitleSize").addEventListener("input",function(){
+    design.titleSize=parseFloat(this.value)/100;
+    $("dTitleSizeVal").textContent="— "+Math.round(parseFloat(this.value))+"%";
+    drawDesign();
+  });
+  [["dBold","bold"],["dOutline","outline"],["dShadow","shadow"],["dFrame","frame"]].forEach(function(t){
+    $(t[0]).addEventListener("click",function(){
+      design[t[1]]=!design[t[1]];
+      syncDesignUI(); drawDesign();
+    });
+  });
+  $("dPhotoBtn").addEventListener("click",function(){ $("dPhotoInput").click(); });
+  $("dPhotoInput").addEventListener("change",function(){
+    var f=this.files && this.files[0];
+    this.value="";
+    if(!f) return;
+    loadImage(URL.createObjectURL(f)).then(function(img){
+      design.photo=img;
+      $("dPhotoName").textContent="🖼 "+f.name;
+      $("dPhotoLine").hidden=false; $("dOverlayField").hidden=false;
+      syncDesignUI(); drawDesign();
+      dStatus("Tasveer peeche lag gayi. Title saaf nazar na aaye to tasveer thodi andheri kar lein.");
+    }).catch(function(){ dStatus("Ye tasveer nahi khul saki. Doosri try karein."); });
+  });
+  $("dPhotoRemove").addEventListener("click",function(){
+    design.photo=null;
+    $("dPhotoLine").hidden=true; $("dOverlayField").hidden=true;
+    syncDesignUI(); drawDesign();
+  });
+  $("dOverlay").addEventListener("input",function(){
+    design.overlay=parseInt(this.value,10);
+    $("dOverlayVal").textContent=this.value+"%";
+    drawDesign();
+  });
+  function addDesignElement(el){
+    var n=design.elements.length;
+    el.x=0.5+((n%3)-1)*0.16;
+    el.y=0.32+((n%2)*0.3);
+    design.elements.push(el);
+    design.selected=design.elements.length-1;
+    syncDesignUI(); drawDesign();
+    dStatus("Lag gaya. Ungli se ghaseet kar jagah badlein, neeche se size bhi badal sakte hain.");
+  }
+  $("dShapeSeg").addEventListener("click",function(e){
+    var b=e.target.closest("button[data-shape]"); if(!b) return;
+    addDesignElement({kind:"shape",type:b.dataset.shape,size:0.18,color:design.shapeColor});
+  });
+  $("dStickerSeg").addEventListener("click",function(e){
+    var b=e.target.closest("button[data-dsticker]"); if(!b) return;
+    addDesignElement({kind:"emoji",emoji:b.dataset.dsticker,size:0.16});
+  });
+  $("dElSize").addEventListener("input",function(){
+    var sel=design.elements[design.selected];
+    $("dElSizeVal").textContent="— "+this.value+"%";
+    if(sel){ sel.size=parseInt(this.value,10)/100; drawDesign(); }
+  });
+  $("dElDelete").addEventListener("click",function(){
+    if(design.selected<0){ dStatus("Pehle design mein shape ya sticker par tap kar ke chunein."); return; }
+    design.elements.splice(design.selected,1);
+    design.selected=-1;
+    syncDesignUI(); drawDesign();
+    dStatus("Hat gaya.");
+  });
+  /* shape/sticker ghaseetna */
+  var dragEl=null, dragDX=0, dragDY=0;
+  function designPoint(e){
+    var rect=dCanvas.getBoundingClientRect();
+    return { x:(e.clientX-rect.left)/rect.width, y:(e.clientY-rect.top)/rect.height };
+  }
+  dCanvas.addEventListener("pointerdown",function(e){
+    var pt=designPoint(e), W=dCanvas.width, H=dCanvas.height, hit=-1;
+    for(var i=design.elements.length-1;i>=0;i--){
+      var el=design.elements[i];
+      var dx=(pt.x-el.x)*W, dy=(pt.y-el.y)*H;
+      if(Math.sqrt(dx*dx+dy*dy) <= el.size*W/2+10){ hit=i; break; }
+    }
+    design.selected=hit;
+    if(hit>=0){
+      dragEl=design.elements[hit];
+      dragDX=pt.x-dragEl.x; dragDY=pt.y-dragEl.y;
+      try{ dCanvas.setPointerCapture(e.pointerId); }catch(err){}
+    }
+    syncDesignUI(); drawDesign();
+  });
+  dCanvas.addEventListener("pointermove",function(e){
+    if(!dragEl) return;
+    var pt=designPoint(e);
+    dragEl.x=Math.max(0.02,Math.min(0.98,pt.x-dragDX));
+    dragEl.y=Math.max(0.02,Math.min(0.98,pt.y-dragDY));
+    drawDesign();
+  });
+  ["pointerup","pointercancel"].forEach(function(ev){
+    dCanvas.addEventListener(ev,function(){ dragEl=null; });
+  });
+  function downloadDesign(type){
+    if(document.fonts && document.fonts.load){
+      Promise.race([
+        Promise.all([
+          document.fonts.load('700 40px "Noto Nastaliq Urdu"'),
+          document.fonts.load('800 40px "Baloo 2"')
+        ]),
+        new Promise(function(r){ setTimeout(r,2500); })
+      ]).then(function(){ doDownloadDesign(type); }).catch(function(){ doDownloadDesign(type); });
+    } else doDownloadDesign(type);
+  }
+  function doDownloadDesign(type){
+    var sel=design.selected;
+    design.selected=-1; drawDesign();
+    var mime=type==="png" ? "image/png" : "image/jpeg";
+    dCanvas.toBlob(function(blob){
+      design.selected=sel; drawDesign();
+      if(!blob){ dStatus("Download nahi ban saka. Dobara try karein."); return; }
+      var a=document.createElement("a");
+      a.href=URL.createObjectURL(blob);
+      a.download="mera-design."+type;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); },4000);
+      dStatus("Design download ho gaya ("+type.toUpperCase()+", "+dCanvas.width+"×"+dCanvas.height+").");
+    }, mime, 0.92);
+  }
+  $("dPng").addEventListener("click",function(){ downloadDesign("png"); });
+  $("dJpg").addEventListener("click",function(){ downloadDesign("jpg"); });
+  applyTemplate("cartoon");
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ drawDesign(); });
+
+  /* ---------- awaz se text (voice typing) ---------- */
+  var voiceLang="ur-PK", recog=null, recogBtn=null;
+  function liveStatus(msg){ $("liveStatus").textContent=msg||""; }
+  $("voiceLangSeg").addEventListener("click",function(e){
+    var b=e.target.closest("button[data-vlang]"); if(!b) return;
+    voiceLang=b.dataset.vlang;
+    Array.prototype.forEach.call(this.children,function(x){x.setAttribute("aria-pressed", x===b?"true":"false");});
+  });
+  function resetVoiceBtns(){
+    Array.prototype.forEach.call(document.querySelectorAll(".voice-btn"),function(b){
+      b.classList.remove("listening"); b.textContent="🎤";
+    });
+    recog=null; recogBtn=null;
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".voice-btn"),function(btn){
+    btn.addEventListener("click",function(){
+      if(recog){ recog.stop(); return; }
+      var SR=window.SpeechRecognition || window.webkitSpeechRecognition;
+      if(!SR){
+        liveStatus("Is browser mein awaz se text nahi likha ja sakta. Editor ko Chrome browser mein kholein, phir mic wala button dabayein.");
+        setStatus("Awaz se text ke liye editor Chrome browser mein kholein.", true);
+        return;
+      }
+      var input=$(btn.dataset.voiceTarget);
+      recog=new SR();
+      recog.lang=voiceLang;
+      recog.continuous=true;
+      recog.interimResults=true;
+      recogBtn=btn;
+      btn.classList.add("listening"); btn.textContent="⏹";
+      liveStatus("Sun raha hai… bolein. Rokne ke liye mic wala button dobara dabayein.");
+      recog.onresult=function(ev){
+        var interim="";
+        for(var i=ev.resultIndex;i<ev.results.length;i++){
+          var res=ev.results[i];
+          if(res.isFinal){
+            var txt=res[0].transcript.trim();
+            if(txt){
+              input.value=(input.value ? input.value.replace(/\s+$/,"")+" " : "")+txt;
+              input.dispatchEvent(new Event("input",{bubbles:true}));
+            }
+          } else interim+=res[0].transcript;
+        }
+        if(interim) liveStatus("Sun raha hai: "+interim);
+      };
+      recog.onerror=function(ev){
+        if(ev.error==="not-allowed" || ev.error==="service-not-allowed")
+          liveStatus("Microphone ki ijazat nahi mili. Browser mein mic allow kar ke dobara try karein.");
+        else if(ev.error==="no-speech")
+          liveStatus("Awaz sunai nahi di. Mic ke qareeb bol kar dobara try karein.");
+        else if(ev.error==="network")
+          liveStatus("Awaz se text ke liye internet chahiye. Internet check kar ke dobara try karein.");
+        else if(ev.error!=="aborted")
+          liveStatus("Awaz se text nahi ho saka. Chrome browser mein dobara try karein.");
+      };
+      recog.onend=function(){
+        resetVoiceBtns();
+        liveStatus("Text likha gaya. Galti ho to hath se theek kar lein.");
+      };
+      try{ recog.start(); }catch(e){ resetVoiceBtns(); }
+    });
+  });
+
+  /* ---------- camera se direct video ---------- */
+  var camStream=null, camFacing="user", camRecorder=null, camChunks=[], camStart=0, camTimer=null;
+  function syncCamUI(){
+    var open=!!camStream, recording=!!(camRecorder && camRecorder.state==="recording");
+    $("camPreview").hidden=!open;
+    $("camOpenBtn").disabled=open;
+    $("camSwitchBtn").disabled=!open || recording;
+    $("camCloseBtn").disabled=!open || recording;
+    $("camRecBtn").disabled=!open;
+    if(!recording) $("camRecBtn").textContent="● Record shuru karein";
+  }
+  function openCamera(){
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      liveStatus("Is browser mein camera nahi khul sakta. Editor ko Chrome browser mein kholein.");
+      return;
+    }
+    var constraints={ video:{ facingMode:camFacing }, audio:true };
+    navigator.mediaDevices.getUserMedia(constraints).catch(function(){
+      return navigator.mediaDevices.getUserMedia({ video:{ facingMode:camFacing } });
+    }).then(function(stream){
+      camStream=stream;
+      $("camPreview").srcObject=stream;
+      syncCamUI();
+      liveStatus(camFacing==="user" ? "Samne wala camera khul gaya. Record dabaa kar bolna shuru karein."
+                                     : "Peeche wala camera khul gaya. Record dabaa kar video banayein.");
+    }).catch(function(){
+      liveStatus("Camera ki ijazat nahi mili. Browser mein camera allow kar ke dobara try karein.");
+    });
+  }
+  function closeCamera(){
+    if(camStream) camStream.getTracks().forEach(function(t){ t.stop(); });
+    camStream=null;
+    $("camPreview").srcObject=null;
+    syncCamUI();
+  }
+  $("camOpenBtn").addEventListener("click",openCamera);
+  $("camCloseBtn").addEventListener("click",function(){ closeCamera(); liveStatus("Camera band ho gaya."); });
+  $("camSwitchBtn").addEventListener("click",function(){
+    camFacing=camFacing==="user" ? "environment" : "user";
+    closeCamera();
+    openCamera();
+  });
+  $("camRecBtn").addEventListener("click",function(){
+    if(camRecorder && camRecorder.state==="recording"){ camRecorder.stop(); return; }
+    if(!camStream) return;
+    if(typeof MediaRecorder==="undefined"){
+      liveStatus("Is browser mein camera recording nahi ho sakti. Chrome browser mein kholein.");
+      return;
+    }
+    camChunks=[];
+    var mime="";
+    ["video/mp4","video/webm;codecs=vp9,opus","video/webm"].forEach(function(m){
+      if(!mime && MediaRecorder.isTypeSupported(m)) mime=m;
+    });
+    try{
+      camRecorder=new MediaRecorder(camStream, mime ? {mimeType:mime} : undefined);
+    }catch(e){
+      camRecorder=new MediaRecorder(camStream);
+    }
+    camRecorder.ondataavailable=function(e){ if(e.data.size) camChunks.push(e.data); };
+    camRecorder.onstop=function(){
+      clearInterval(camTimer);
+      var secs=Math.max(1, Math.round((Date.now()-camStart)/500)/2);
+      var blob=new Blob(camChunks,{type:camRecorder.mimeType||"video/webm"});
+      var url=URL.createObjectURL(blob);
+      loadVideo(url).then(function(v){
+        var clip=newClip("video", v, url, secs);
+        clip.fullDuration=secs; clip.maxDuration=secs;
+        clip.trimStart=0; clip.trimEnd=secs; clip.duration=secs;
+        insertAt=null;
+        addClip(clip);
+        curTime=clipStart(selected);
+        refreshUI();
+        liveStatus("Camera wali video scene ban kar shamil ho gayi ("+secs+" second). Upar preview mein dekhein.");
+        setStatus("Camera ka clip scene "+(selected+1)+" ban gaya hai.");
+      }).catch(function(){
+        liveStatus("Record ki hui video nahi khul saki. Dobara record kar ke dekhein.");
+      });
+      syncCamUI();
+    };
+    camRecorder.start(250);
+    camStart=Date.now();
+    syncCamUI();
+    var btn=$("camRecBtn");
+    btn.textContent="⏹ Recording… rokne ke liye dabayein (0s)";
+    camTimer=setInterval(function(){
+      var sec=Math.round((Date.now()-camStart)/1000);
+      btn.textContent="⏹ Recording… rokne ke liye dabayein ("+sec+"s)";
+    },500);
+    liveStatus("Recording ho rahi hai…");
+  });
+  syncCamUI();
+
+  /* ---------- live meeting (Jitsi, muft) ---------- */
+  function makeMeeting(){
+    var chars="abcdefghjkmnpqrstuvwxyz23456789", code="";
+    for(var i=0;i<8;i++) code+=chars[Math.floor(Math.random()*chars.length)];
+    var url="https://meet.jit.si/MeriMeeting-"+code;
+    $("meetLink").value=url;
+    $("meetJoinBtn").href=url;
+    $("meetWaBtn").href="https://wa.me/?text="+encodeURIComponent("Assalam-o-Alaikum! Meri live meeting/class mein shamil hon, is link par tap karein: "+url);
+  }
+  makeMeeting();
+  $("meetNewBtn").addEventListener("click",function(){
+    makeMeeting();
+    liveStatus("Naya meeting link ban gaya hai. Purana link ab istemal na karein.");
+  });
+  $("meetCopyBtn").addEventListener("click",function(){
+    var link=$("meetLink").value;
+    function done(){ liveStatus("Meeting ka link copy ho gaya. WhatsApp par paste kar ke bhej dein."); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(link).then(done).catch(function(){
+        $("meetLink").select();
+        liveStatus("Link select ho gaya hai, copy kar lein.");
+      });
+    } else {
+      $("meetLink").select();
+      liveStatus("Link select ho gaya hai, copy kar lein.");
+    }
+  });
+
+  /* ---------- video size / quality ---------- */
+  function qualityDims(key){
+    return QUALITY[key||quality].dims[currentFormat];
+  }
+  function estimateMB(key, dur){
+    var q=QUALITY[key];
+    var bps=q.v+((musicEl.src||voiceEl.src) ? q.a : 0);
+    return bps*dur/8/1000000;
+  }
+  function sizeText(mb){
+    return mb<1 ? Math.round(mb*1000)+" KB" : mb.toFixed(1)+" MB";
+  }
+  function updateEstimate(){
+    var el=$("sizeEstimate"); if(!el) return;
+    var dims=qualityDims(), dur=totalDur();
+    var label={small:"Chhota size",hd:"HD 720p",fullhd:"Full HD 1080p"}[quality];
+    /* har option ke button par us ka apna andaza size */
+    Array.prototype.forEach.call($("qualitySeg").children, function(b){
+      var d=qualityDims(b.dataset.quality);
+      var span=b.querySelector(".qest");
+      if(span) span.textContent = dur
+        ? "takreeban "+sizeText(estimateMB(b.dataset.quality, dur))+" • "+d[0]+"×"+d[1]
+        : d[0]+"×"+d[1];
+    });
+    if(!dur){
+      el.textContent=label+": "+dims[0]+"×"+dims[1]+" — scene add karein to har option ka MB andaza upar nazar aayega.";
+      return;
+    }
+    el.textContent="Chuna hua: "+label+" — andaza size takreeban "+sizeText(estimateMB(quality,dur))+"  •  "+dims[0]+"×"+dims[1]+"  •  "+fmt(dur)+" ki video";
+  }
+  $("qualitySeg").addEventListener("click", function(e){
+    var b=e.target.closest("button[data-quality]"); if(!b || exporting) return;
+    quality=b.dataset.quality;
+    Array.prototype.forEach.call(this.children,function(x){x.setAttribute("aria-pressed", x===b?"true":"false");});
+    updateEstimate();
   });
 
   /* ---------- export ---------- */
   var mediaRecorder=null, exportChunks=[], exportMime="";
-  $("exportBtn").addEventListener("click", function(){
+  var exportDims=null, prevDims=null;
+  function startExport(){
     if(!clips.length || exporting) return;
     if(typeof MediaRecorder==="undefined" || !canvas.captureStream){
       setStatus("Is browser mein video nahi ban sakti. Chrome browser mein kholein.", true);
@@ -1038,6 +2464,11 @@
       if(MediaRecorder.isTypeSupported(candidates[i])){ exportMime=candidates[i]; break; }
     }
     ensureAudio();
+    var q=QUALITY[quality];
+    exportDims=qualityDims();
+    prevDims=[canvas.width,canvas.height];
+    canvas.width=exportDims[0]; canvas.height=exportDims[1];
+    draw();
     var stream=canvas.captureStream(30);
     if((musicEl.src || voiceEl.src) && streamDest){
       streamDest.stream.getAudioTracks().forEach(function(t){ stream.addTrack(t); });
@@ -1046,8 +2477,8 @@
     try{
       mediaRecorder=new MediaRecorder(stream,{
         mimeType:exportMime||undefined,
-        videoBitsPerSecond:8000000,
-        audioBitsPerSecond:128000
+        videoBitsPerSecond:q.v,
+        audioBitsPerSecond:q.a
       });
     }catch(e){
       mediaRecorder=new MediaRecorder(stream);
@@ -1071,6 +2502,18 @@
     playBtn.textContent="❚❚";
     mediaRecorder.start(250);
     setStatus("Video ban rahi hai… ye page khula rakhein.");
+  }
+  $("exportBtn").addEventListener("click", function(){
+    if(!clips.length || exporting) return;
+    if(document.fonts && document.fonts.load){
+      Promise.race([
+        Promise.all([
+          document.fonts.load('700 40px "Noto Nastaliq Urdu"'),
+          document.fonts.load('800 40px "Baloo 2"')
+        ]),
+        new Promise(function(r){ setTimeout(r,2500); })
+      ]).then(startExport).catch(startExport);
+    } else startExport();
   });
   function finishExport(){
     playing=false;
@@ -1079,6 +2522,7 @@
     if(mediaRecorder && mediaRecorder.state!=="inactive") mediaRecorder.stop();
   }
   function showResult(){
+    if(prevDims){ canvas.width=prevDims[0]; canvas.height=prevDims[1]; prevDims=null; }
     var type=(exportMime||"video/webm").split(";")[0];
     var ext=type.indexOf("mp4")>=0?"mp4":"webm";
     var blob=new Blob(exportChunks,{type:type});
@@ -1088,7 +2532,7 @@
     link.href=url;
     link.download="meri-video."+ext;
     $("resultInfo").textContent=
-      "Video tayyar hai ("+(blob.size/1048576).toFixed(1)+" MB, "+ext.toUpperCase()+" format). "+
+      "Video tayyar hai ("+(blob.size/1048576).toFixed(1)+" MB"+(exportDims?", "+exportDims[0]+"×"+exportDims[1]:"")+", "+ext.toUpperCase()+" format). "+
       (ext==="webm" ? "YouTube par ye format seedha upload ho jata hai." : "Ye video har jagah chalegi.");
     $("result").style.display="block";
     $("exportProg").style.display="none";
